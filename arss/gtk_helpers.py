@@ -291,7 +291,7 @@ def _list_item_setup(
     list_item: Gtk.ListItem,
 ) -> None:
     list_item.set_focusable(True)
-    list_item.set_selectable(True)
+    list_item.set_selectable(False)
 
 
 def _list_item_bind(
@@ -332,7 +332,10 @@ def navigable_list(label: str) -> Gtk.ListView:
     """Create a named GTK list with native item, arrow and Tab semantics."""
 
     store = Gio.ListStore.new(Gtk.Widget)
-    selection = Gtk.SingleSelection(model=store)
+    # These rows open on activation. With SingleSelection, scrolling under
+    # a stationary pointer selects the hovered row in single-click mode.
+    # The next arrow then reselects the focused row without moving.
+    selection = Gtk.NoSelection(model=store)
     factory = Gtk.SignalListItemFactory()
     box = Gtk.ListView(model=selection, factory=factory)
     box._arss_store = store
@@ -352,6 +355,15 @@ def navigable_list(label: str) -> Gtk.ListView:
     return box
 
 
+def _action_row_mapped(child: Gtk.Widget) -> None:
+    # GTK 4.24 sets SELECTED=false after binding even with NoSelection.
+    # AT-SPI then marks the row selectable and Linda says "not selected".
+    # Clear the inapplicable state each time GTK maps a recycled row.
+    row = child.get_parent()
+    if row is not None:
+        row.reset_state(Gtk.AccessibleState.SELECTED)
+
+
 def append_list_item(
     box: Gtk.ListView,
     child: Gtk.Widget,
@@ -364,6 +376,7 @@ def append_list_item(
 
     box._arss_metadata[child] = (label, description)
     box._arss_callbacks[child] = callback
+    child.connect("map", _action_row_mapped)
     box._arss_store.append(child)
 
 
@@ -417,23 +430,16 @@ def bind_backspace(widget: Gtk.Widget, go_back: Callable[[], None]) -> None:
 
 
 def focus_list_item_later(box: Gtk.ListView, position: int) -> None:
-    """Select, scroll to and focus a model item on the next main-loop turn."""
+    """Scroll to and focus a model item on the next main-loop turn."""
 
     def apply() -> bool:
         if not 0 <= position < box._arss_store.get_n_items():
             return GLib.SOURCE_REMOVE
-        model = box.get_model()
-        if isinstance(model, Gtk.SingleSelection):
-            model.set_selected(position)
-        box.scroll_to(position, Gtk.ListScrollFlags.SELECT, None)
-        child = box._arss_store.get_item(position)
-        target = child.get_parent() if child is not None else None
-        if target is None or not target.grab_focus():
-            box.scroll_to(
-                position,
-                Gtk.ListScrollFlags.FOCUS | Gtk.ListScrollFlags.SELECT,
-                None,
-            )
+        box.scroll_to(position, Gtk.ListScrollFlags.FOCUS, None)
+        # FOCUS sets the list's cursor but does not transfer focus into it.
+        target = list_item_focus_widget(box, position)
+        if target is not None:
+            target.grab_focus()
         return GLib.SOURCE_REMOVE
 
     GLib.idle_add(apply)

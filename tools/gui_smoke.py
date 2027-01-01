@@ -35,7 +35,6 @@ from arss.ui import (  # noqa: E402
     DirectoryWindow,
     ItemsWindow,
     MainWindow,
-    PlayerWindow,
     ProgramDetailWindow,
     ProgramWindow,
     RenameWindow,
@@ -104,6 +103,35 @@ def is_focus_within(focus: Gtk.Widget | None, container: Gtk.Widget) -> bool:
             return True
         focus = focus.get_parent()
     return False
+
+
+def check_row_navigation(window: Gtk.Window, box: Gtk.ListView) -> None:
+    """A row scrolling under the pointer must not compete with keyboard focus."""
+
+    model = box.get_model()
+    assert model is not None and model.get_n_items() >= 2
+    assert box.get_single_click_activate()
+    first = list_item_focus_widget(box, 0)
+    assert first is not None and first.grab_focus()
+    assert first.get_mapped()
+    assert not Gtk.test_accessible_has_state(first, Gtk.AccessibleState.SELECTED), (
+        "A non-selectable row must not be announced as unselected"
+    )
+    last = model.get_n_items() - 1
+    for direction, positions in (
+        (Gtk.DirectionType.DOWN, range(1, last + 1)),
+        (Gtk.DirectionType.UP, range(last - 1, -1, -1)),
+    ):
+        for position in positions:
+            # GTK's single-click hover action normally selects a different
+            # item, so the next arrow only reselects the focused row.
+            assert box.activate_action(
+                "list.select-item", GLib.Variant("(ubb)", (position, False, False))
+            )
+            assert model.get_selection().is_empty(), "Hover selected another row"
+            assert window.child_focus(direction)
+            row = list_item_focus_widget(box, position)
+            assert row is not None and window.get_focus() is row
 
 
 def widget_children(widget: Gtk.Widget) -> list[Gtk.Widget]:
@@ -254,7 +282,16 @@ class FakeServices:
 
     def load_program(self, station, _date):
         self.loaded_stations.append(station)
-        return [PROGRAMME]
+        return [
+            replace(
+                PROGRAMME,
+                id=f"programme-{i}",
+                title=f"Test programme {i}",
+                start_millis=PROGRAMME.start_millis + i * 1_800_000,
+                end_millis=PROGRAMME.start_millis + (i + 1) * 1_800_000,
+            )
+            for i in range(48)
+        ]
 
     def create_player(self, callback):
         return FakePlayer(callback)
@@ -365,7 +402,7 @@ class SmokeApplication(Adw.Application):
             )
             first_source.grab_focus()
             assert main.get_focus() is first_source
-            assert source_list.get_model().get_selected() == 0
+            check_row_navigation(main, source_list)
             assert main.child_focus(Gtk.DirectionType.DOWN)
             assert main.get_focus() is second_source
             assert main.child_focus(Gtk.DirectionType.UP)
@@ -460,6 +497,8 @@ class SmokeApplication(Adw.Application):
     def finish(self) -> bool:
         try:
             assert self.main_window is not None
+            program_window = self.windows[5]
+            check_row_navigation(program_window, program_window.list_box)
             guide = self.main_window.guide_page
             assert guide.station.get_sensitive()
             assert [station.id for station in guide.stations] == [
@@ -599,6 +638,7 @@ class SmokeApplication(Adw.Application):
             info = first_content.get_last_child()
             assert isinstance(info, Gtk.Button)
             assert items_window.get_focus() is first_article
+            check_row_navigation(items_window, items_window.list_box)
             items_window.emit("move-focus", Gtk.DirectionType.TAB_FORWARD)
             assert items_window.get_focus() is info
             items_window.emit("move-focus", Gtk.DirectionType.TAB_BACKWARD)

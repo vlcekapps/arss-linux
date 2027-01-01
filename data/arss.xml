@@ -42,6 +42,11 @@
     </developer>
     <content_rating type="oars-1.1"/>
     <releases>
+      <release version="1.6.18" date="2027-01-01" type="stable">
+        <description>
+          <p>Arrow keys move through articles, podcast episodes and programmes even when the mouse pointer rests over the scrolling list.</p>
+        </description>
+      </release>
       <release version="1.6.17" date="2027-01-01" type="stable">
         <description>
           <p>Restores schedules for Nova Sport 3 through 6 and Oneplay Sport 1 through 4, including matches that cross midnight.</p>
