@@ -1,9 +1,10 @@
-# ARSS 1.6.15 pro Sonu
+# ARSS 1.6.16 pro Sonu
 
-Tato větev obsahuje opravu programu ČT a návrh balíčku pro Sonu.
+Tato větev obsahuje ovládání klávesou Backspace v RSS a podcastech,
+opravu programu ČT a návrh balíčku pro Sonu.
 Soubor `arss-sona.patch` přidává do zdrojových souborů Sony položku
 katalogu, postup sestavení a zprávu o nové aplikaci. Katalog odkazuje
-na revizi ARSS `e9d9202797378cedfce7dfb67968337512e35776`.
+na revizi ARSS `93a1fa6146f2cc3e0eb6ead51456e1e6979ff91e`.
 
 ## Instalace do vlastního účtu
 
@@ -25,6 +26,15 @@ nix profile add .#lib.teamPrograms.arss
 Složku `arss-sona` ponechte na místě pro další aktualizace.
 Program spusťte příkazem `arss`. Pro odebrání z účtu použijte
 `nix profile remove arss`. Vaše odběry a nastavení zůstanou uložené.
+
+## Návrat v RSS a podcastech
+
+Na kartě RSS (Alt+1) nebo Podcasty (Alt+2) otevřete odběr Enterem.
+Ze seznamu článků nebo epizod se klávesou Backspace vrátíte ke stejnému
+odběru. Dalším stiskem se přesunete na příslušnou kartu.
+Když klávesu podržíte, návrat proběhne jednou při jejím uvolnění.
+V textových polích Backspace dál maže znaky. Přehrávač má vlastní
+tlačítko Zpět. Ovládání článku v prohlížeči určuje prohlížeč.
 
 ## Ověření programu ČT
 

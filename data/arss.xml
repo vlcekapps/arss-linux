@@ -42,6 +42,11 @@
     </developer>
     <content_rating type="oars-1.1"/>
     <releases>
+      <release version="1.6.16" date="2027-01-01" type="stable">
+        <description>
+          <p>Press Backspace in an article or episode list to return to its subscription. Press it again to focus the RSS or Podcasts tab.</p>
+        </description>
+      </release>
       <release version="1.6.15" date="2027-01-01" type="stable">
         <description>
           <p>Restores programmes currently airing on Czech Television and shows the programme description in the guide.</p>

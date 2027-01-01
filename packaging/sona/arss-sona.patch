@@ -1,13 +1,15 @@
 diff --git a/WHATS-NEW.txt b/WHATS-NEW.txt
-index 98b7fc8..52684cc 100644
+index 98b7fc8..9abb624 100644
 --- a/WHATS-NEW.txt
 +++ b/WHATS-NEW.txt
-@@ -10,6 +10,9 @@ says.
+@@ -10,6 +10,11 @@ says.
  January 1, 2027
  ---------------
 
 +- ARSS reads RSS and Atom feeds, plays podcasts and lists Czech TV and
-+  radio programmes. Add or remove it in Sona Manager under Get Software,
++  radio programmes. In the list of articles or episodes, press Backspace
++  to return to the same subscription. Press it again to focus the RSS or
++  Podcasts tab. Add or remove ARSS in Sona Manager under Get Software,
 +  or use "sona add arss" and "sona remove arss".
  - System Monitor says how your computer is doing, in plain words. It is in
    the Main Menu, and it is the This computer tab (Alt+T) of the Task Manager
@@ -148,7 +150,7 @@ index 0000000..7c1c7e5
 +  };
 +}
 diff --git a/team-software/catalog.json b/team-software/catalog.json
-index a09149f..2ab2051 100644
+index a09149f..0428c9d 100644
 --- a/team-software/catalog.json
 +++ b/team-software/catalog.json
 @@ -150,5 +150,17 @@
@@ -160,10 +162,10 @@ index a09149f..2ab2051 100644
 +    "name": "ARSS",
 +    "about": "a reader for RSS and Atom feeds with a podcast player and a Czech TV and radio guide",
 +    "by": "Pavel Vlček",
-+    "version": "1.6.15",
++    "version": "1.6.16",
 +    "repo": "vlcekapps/arss-linux",
-+    "rev": "e9d9202797378cedfce7dfb67968337512e35776",
-+    "hash": "sha256-uiAa6ZcXuDDH5XCP8tdMoO2F0OBMMtQ9HCM1ZET1AoM=",
++    "rev": "93a1fa6146f2cc3e0eb6ead51456e1e6979ff91e",
++    "hash": "sha256-PZuXB6kRcJrrz7svGJZwhmwL+v1oQAOIg3y4HIzQGgM=",
 +    "commands": [
 +      "arss"
 +    ]

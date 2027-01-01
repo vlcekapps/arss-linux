@@ -383,6 +383,39 @@ def update_list_item(
         binding.set_accessible_description(description)
 
 
+def bind_backspace(widget: Gtk.Widget, go_back: Callable[[], None]) -> None:
+    """Go back on release so auto-repeat cannot skip a navigation level."""
+
+    pending: bool | None = None
+    modifiers = Gtk.accelerator_get_default_mod_mask()
+
+    def pressed(
+        _keys: Gtk.EventControllerKey, key: int, _code: int, state: Gdk.ModifierType
+    ) -> bool:
+        nonlocal pending
+        if key != Gdk.KEY_BackSpace:
+            return False
+        # A modified press must stay modified even if Ctrl is released first.
+        if pending is None:
+            pending = not (state & modifiers)
+        return pending
+
+    def released(
+        _keys: Gtk.EventControllerKey, key: int, _code: int, state: Gdk.ModifierType
+    ) -> None:
+        nonlocal pending
+        if key == Gdk.KEY_BackSpace:
+            navigate = pending
+            pending = None
+            if navigate and not (state & modifiers):
+                go_back()
+
+    keys = Gtk.EventControllerKey()
+    keys.connect("key-pressed", pressed)
+    keys.connect("key-released", released)
+    widget.add_controller(keys)
+
+
 def focus_list_item_later(box: Gtk.ListView, position: int) -> None:
     """Select, scroll to and focus a model item on the next main-loop turn."""
 

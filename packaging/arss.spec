@@ -1,7 +1,7 @@
 %{!?arss_release:%global arss_release 1}
 
 Name:           arss
-Version:        1.6.15
+Version:        1.6.16
 Release:        %{arss_release}%{?dist}
 Summary:        Accessible GTK 4 feed, podcast, and programme reader
 
@@ -72,6 +72,9 @@ systemd-analyze verify redhat-linux-build/arss-monitor@.service data/arss-monito
 %doc %{_datadir}/doc/arss-linux/desktop-integration.md
 
 %changelog
+* Fri Jan 01 2027 Codex <codex@localhost> - 1.6.16-1
+- Navigate back through RSS and podcast lists with Backspace
+
 * Fri Jan 01 2027 Codex <codex@localhost> - 1.6.15-1
 - Show programmes currently airing on Czech Television and their descriptions
 
