@@ -100,14 +100,35 @@ systemd pošle běžící službě `SIGTERM`; klient uzavře aktivní odpověď 
 nedokončený běh neposune checkpoint ani čas poslední kontroly. Kliknutí na
 oznámení nadále aktivuje běžnou grafickou aplikaci přes D-Bus.
 
-## RPM pro Fedoru
+## RPM pro Fedoru 44 a 45
 
-Lokální RPM a zdrojové SRPM se sestaví bez přístupu k síti:
+Fedora 44 používá Python 3.14 a Fedora 45 Python 3.15. I balíček
+`noarch` ukládá moduly do adresáře konkrétní verze Pythonu. Pro Fedoru
+44 proto vyberte soubor s `.fc44.` v názvu a pro Fedoru 45 soubor
+s `.fc45.`. V adresáři se staženým balíčkem nejprve porovnejte jeho
+SHA-256 s údajem od autora. Například pro Fedoru 45 použijte
+
+```bash
+sha256sum arss-1.6.18-2.fc45.noarch.rpm
+sudo dnf install ./arss-1.6.18-2.fc45.noarch.rpm
+```
+
+Místně sestavené balíčky ARSS jsou bez podpisu. Na Fedoře 45 příkaz
+`rpm -U` ve výchozím nastavení vyžaduje podpis. Pokud vaše instalace
+vyžaduje podpis i pro místní balíčky v DNF, použijte balíček podepsaný
+klíčem, kterému důvěřujete.
+
+### Sestavení obou vydání
+
+Pro každou Fedoru spusťte následující příkazy v samostatném prostředí
+daného vydání nad stejnou revizí ARSS. Po instalaci závislostí už
+sestavení přístup k síti nepotřebuje.
 
 ```bash
 sudo dnf install \
-  rpm-build meson ninja-build python3-devel python3-gobject python3-requests \
-  gtk4 libadwaita appstream desktop-file-utils \
+  rpm-build redhat-rpm-config systemd-rpm-macros systemd tar gzip findutils \
+  meson ninja-build python3-devel python3-setuptools python3-gobject \
+  python3-requests gtk4 libadwaita appstream desktop-file-utils \
   gstreamer1 gstreamer1-plugins-base gstreamer1-plugins-good \
   gstreamer1-plugins-bad-free gstreamer1-plugins-ugly-free
 cd arss-linux
@@ -120,19 +141,27 @@ potom vytvoří normalizovaný zdrojový archiv v dočasném adresáři pod
 `/tmp`, spustí deterministické jednotkové testy a validaci metadat a nakonec
 sestaví binární RPM i SRPM. Normalizovaný archiv `arss-VERZE.tar.gz` uloží
 k balíčkům, takže je možné samostatně ověřit jeho kontrolní součet.
-Fedora release lze pro další sestavení stejné verze zvýšit například
-příkazem:
+
+Obě binární RPM zkopírujte do společného adresáře `dist/rpm`.
+Na jedné z Fedor pak ověřte čísla vydání, závislosti a cesty k modulům
+Pythonu. Kontrola vypíše také SHA-256 obou balíčků.
+
+```bash
+./tools/check-fedora-rpms.sh
+```
+
+Výchozí číslo vydání RPM určuje `arss_release` v `packaging/arss.spec`.
+Pro jednorázovou změnu použijte při sestavení i kontrole stejnou
+hodnotu proměnné `ARSS_RPM_RELEASE`. Například pro vydání 3 spusťte
 
 ```bash
 ARSS_RPM_RELEASE=3 ./tools/build-rpm.sh
 ```
 
-Jiné umístění výsledků lze zvolit pomocí `ARSS_RPM_OUTPUT`. Pro opakovatelný
-obsah zdrojového archivu je výchozí `SOURCE_DATE_EPOCH` pevně svázán s
-vydáním 1.6.18; při nové verzi je nutné aktualizovat jej spolu s datem
-vydání. Samotné RPM kontejnery nemusejí mít mezi dvěma buildy shodný SHA-256,
-protože RPM 6 ukládá do SRPM expandovanou dočasnou cestu; normalizovaný
-zdrojový archiv a instalovaný payload jsou však shodné.
+Jiné umístění výsledků lze pro oba skripty zvolit pomocí `ARSS_RPM_OUTPUT`.
+Výchozí `SOURCE_DATE_EPOCH` odpovídá datu vydání 1.6.18. Při změně verze
+jej aktualizujte spolu s datem vydání. Normalizovaný zdrojový archiv lze
+porovnat mezi sestaveními. Výsledná RPM mají vlastní kontrolní součty.
 
 ## Testy
 

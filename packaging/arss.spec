@@ -1,4 +1,4 @@
-%{!?arss_release:%global arss_release 1}
+%{!?arss_release:%global arss_release 2}
 
 Name:           arss
 Version:        1.6.18
@@ -72,6 +72,9 @@ systemd-analyze verify redhat-linux-build/arss-monitor@.service data/arss-monito
 %doc %{_datadir}/doc/arss-linux/desktop-integration.md
 
 %changelog
+* Fri Jan 01 2027 Codex <codex@localhost> - 1.6.18-2
+- Build for Fedora 44 and 45 with each release's system Python
+
 * Fri Jan 01 2027 Codex <codex@localhost> - 1.6.18-1
 - Keep the pointer from interrupting keyboard navigation in scrolling lists
 
