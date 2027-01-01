@@ -89,6 +89,20 @@ SMS_RADIO_SCHEDULE_URL = _contract_source_url(
 if SMS_RADIO_SCHEDULE_URL != SMS_SCHEDULE_URL:
     raise ContractError("Linux requires the television and radio SMS schedule base URLs to match.")
 
+# The shared catalog identifies these sports stations by their SMS provider
+# key. Linux also checks TV Seznam for them before falling back to SMS.
+SEZNAM_SCHEDULE_BASE = "https://tv.seznam.cz/api/schedule"
+SEZNAM_SPORT_CHANNELS = {
+    "Nova Sport 3": 625,
+    "Nova Sport 4": 631,
+    "Nova Sport 5": 774,
+    "Nova Sport 6": 780,
+    "Oneplay Sport 1": 888,
+    "Oneplay Sport 2": 894,
+    "Oneplay Sport 3": 900,
+    "Oneplay Sport 4": 906,
+}
+
 _TELEVISION_SOURCE_ORDER = (
     "ct.schedule",
     "ct.web-schedule",
@@ -756,6 +770,59 @@ def parse_centrum_program(payload: bytes, channel_id: str) -> list[GuideProgramE
     return infer_missing_ends(result)
 
 
+def parse_seznam_program(
+    payload: bytes, channel: int, day_start: int, day_end: int
+) -> list[GuideProgramEntry]:
+    """Keep broadcasts overlapping the requested day. Seznam uses Unix seconds."""
+
+    root = _json_object(payload, "Seznam guide")
+    links = root.get("_links")
+    source = links.get("tv:channel") if isinstance(links, Mapping) else None
+    if not isinstance(source, Mapping) or source.get("href") != f"/channel/{channel}":
+        raise GuideParseException("The schedule does not match the requested station.")
+    body = root.get("_embedded")
+    if not isinstance(body, Mapping):
+        return []
+    programmes = body.get("tv:programme", [])
+    if not isinstance(programmes, list):
+        raise GuideParseException("The Seznam programme list is invalid.")
+
+    # Seznam can put the last match of the day in tv:next_programme when
+    # it finishes after midnight. Do not lose it or include tomorrow's rows.
+    result: dict[int, GuideProgramEntry] = {}
+    for row in (*programmes, body.get("tv:next_programme")):
+        if not isinstance(row, Mapping):
+            continue
+        start = _json_int(row.get("time_from"))
+        end = _json_int(row.get("time_to"))
+        source_id = _json_int(row.get("id"))
+        title = clean_text(_json_text(row.get("name")))
+        if not title or source_id is None or start is None or end is None:
+            continue
+        if end <= start or end <= day_start or start >= day_end:
+            continue
+        # A bad timestamp on a show spanning midnight must not break the
+        # whole list when GTK formats the other end of the interval.
+        try:
+            datetime.fromtimestamp(start, PRAGUE_TIME_ZONE)
+            datetime.fromtimestamp(end, PRAGUE_TIME_ZONE)
+        except (OverflowError, OSError, ValueError):
+            continue
+        slug = _json_text(row.get("slug"))
+        url = None
+        if slug and re.fullmatch(r"[a-z0-9-]+", slug):
+            url = f"https://tv.seznam.cz/clanek/{slug}-{source_id}"
+        result[source_id] = GuideProgramEntry(
+            id=f"seznam:{channel}:{source_id}",
+            start_millis=start * 1000,
+            end_millis=end * 1000,
+            title=title,
+            description=clean_html(_json_text(row.get("short_description"))),
+            program_url=url,
+        )
+    return sorted(result.values(), key=lambda entry: entry.start_millis)
+
+
 def parse_rozhlas_stations(payload: bytes) -> list[GuideStation]:
     try:
         stations = parse_rozhlas_catalog(payload)
@@ -997,7 +1064,7 @@ _CT_CHANNEL_ALIASES: dict[str, frozenset[str]] = {
     "ct5": frozenset({"ChannelD", "programmeBlockChannelD"}),
     "ct6": frozenset({"ChannelArt", "programmeBlockChannelArt"}),
 }
-_CT_TAG_START = re.compile(r"<(?:div|section)\b([^>]*)>", re.IGNORECASE | re.DOTALL)
+_CT_TAG_START = re.compile(r"<(?:div|section|ul)\b([^>]*)>", re.IGNORECASE | re.DOTALL)
 _CT_LIST_ITEM = re.compile(r"<li\b([^>]*)>(.*?)</li\s*>", re.IGNORECASE | re.DOTALL)
 _CT_ANCHOR = re.compile(r"<a\b([^>]*)>(.*?)</a\s*>", re.IGNORECASE | re.DOTALL)
 _CT_HEADING5 = re.compile(r"<h5\b[^>]*>(.*?)</h5\s*>", re.IGNORECASE | re.DOTALL)
@@ -1059,8 +1126,20 @@ def _parse_ct_web_channel(
     previous_minutes = -1
     day_offset = 0
     for item in items:
+        # ČT moves programmes on air into a separate <ul> per channel and
+        # replaces the usual start time with a range, e.g. 14:15 – 16:07.
         time_element = _element_by_class(item, "span", "progTime")
-        clock = parse_clock(clean_html(time_element.body if time_element else None))
+        end_clock = None
+        if time_element is not None:
+            clock = parse_clock(clean_html(time_element.body))
+        else:
+            running = _element_by_class(item, "span", "currentlyRunningTime")
+            if running is None:
+                continue
+            times = re.split(r"[–—-]", clean_html(running.body), maxsplit=1)
+            clock = parse_clock(times[0])
+            if len(times) == 2:
+                end_clock = parse_clock(times[1])
         if clock is None:
             continue
         minutes = clock[0] * 60 + clock[1]
@@ -1088,21 +1167,29 @@ def _parse_ct_web_channel(
             _html_attribute(title_element.attributes, "href"),
             "https://www.ceskatelevize.cz/",
         )
-        duration_element = _element_by_class(item, "span", "stopaz")
-        duration = _parse_ct_web_duration(
-            clean_html(duration_element.body if duration_element else None)
-        )
+        end = None
+        if end_clock is not None:
+            end = local_millis(
+                date, *end_clock, day_offset=day_offset + (end_clock < clock)
+            )
+        if end is None or end <= start:
+            duration_element = _element_by_class(item, "span", "stopaz")
+            duration = _parse_ct_web_duration(
+                clean_html(duration_element.body if duration_element else None)
+            )
+            end = start + duration if duration is not None else None
         audio_description = any(
             _html_attribute(marker.group(1), "title") == "Zvukový popis"
             and clean_html(marker.group(2)) == "AD"
             for marker in _CT_SPAN.finditer(item)
         )
-        paragraph = _CT_PARAGRAPH.search(item)
+        # The sidebar before the title also uses a paragraph for time and artwork.
+        paragraph = _CT_PARAGRAPH.search(item, title_element.end)
         entries.append(
             GuideProgramEntry(
                 id=stable_id(f"ct-web:{channel}", start, title, program_url),
                 start_millis=start,
-                end_millis=start + duration if duration is not None else None,
+                end_millis=end,
                 title=title,
                 description=clean_html(paragraph.group(1) if paragraph else None),
                 audio_description=audio_description,
@@ -1115,6 +1202,15 @@ def _parse_ct_web_channel(
     for entry in entries:
         key = (entry.start_millis, entry.title, entry.program_url)
         if key not in known:
+            # ČT's rounded durations sometimes overlap the next slot. Only
+            # the newly started programme should be marked as airing.
+            if unique:
+                previous = unique[-1]
+                if (
+                    previous.end_millis is not None
+                    and previous.start_millis < entry.start_millis < previous.end_millis
+                ):
+                    unique[-1] = replace(previous, end_millis=entry.start_millis)
             known.add(key)
             unique.append(entry)
     return infer_missing_ends(unique)
@@ -1277,7 +1373,7 @@ class GuideRepository:
             sms_name = station.id.removeprefix("sms:").strip()
             if not sms_name:
                 raise ValueError(f"Invalid SMS station id: {station.id}")
-            return self._load_sms(sms_name, date)
+            return self._load_seznam_then_sms(sms_name, date)
         raise ValueError(f"Unsupported television station id: {station.id}")
 
     def _load_contract_television(
@@ -1307,7 +1403,7 @@ class GuideRepository:
         sms = providers.get("sms")
         if sms is not None:
             try:
-                return self._load_sms(sms["name"], date)
+                return self._load_seznam_then_sms(sms["name"], date)
             except GuideException as exception:
                 last_failure = exception
         if last_failure is not None:
@@ -1448,6 +1544,28 @@ class GuideRepository:
             self.data_source.get(url, JSON_ACCEPT), channel
         )
 
+    def _load_seznam_then_sms(
+        self, sms_name: str, date: GuideDate
+    ) -> list[GuideProgramEntry]:
+        channel = SEZNAM_SPORT_CHANNELS.get(sms_name)
+        if channel is not None:
+            try:
+                entries = self._load_seznam(channel, date)
+            except GuideException:
+                entries = []
+            if entries:
+                return entries
+        return self._load_sms(sms_name, date)
+
+    def _load_seznam(self, channel: int, date: GuideDate) -> list[GuideProgramEntry]:
+        midnight = GuideTime.datetime(date, hour=0)
+        start = int(midnight.timestamp())
+        end = int((midnight + timedelta(days=1)).timestamp())
+        url = f"{SEZNAM_SCHEDULE_BASE}/{channel}?timestamp_from={start}&timestamp_to={end}"
+        return parse_seznam_program(
+            self.data_source.get(url, JSON_ACCEPT), channel, start, end
+        )
+
     def _load_sms(self, station_name: str, date: GuideDate) -> list[GuideProgramEntry]:
         encoded = quote_plus(station_name, encoding="cp1250", errors="strict")
         url = f"{SMS_SCHEDULE_URL}?cas=0&den={date.iso()}&stanice={encoded}"
@@ -1493,8 +1611,9 @@ __all__ = [
     "parse_iso_millis",
     "parse_rozhlas_program",
     "parse_rozhlas_stations",
-    "station_has_provider",
-    "station_matches_search",
+    "parse_seznam_program",
     "parse_sms_program",
     "stable_id",
+    "station_has_provider",
+    "station_matches_search",
 ]

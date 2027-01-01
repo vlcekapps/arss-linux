@@ -5,6 +5,7 @@ include meson_options.txt
 include pyproject.toml
 include run.sh
 include tools/build-rpm.sh
+include tools/check-fedora-rpms.sh
 include tools/run-headless-smoke.sh
 
 recursive-include .github/workflows *.yml *.yaml

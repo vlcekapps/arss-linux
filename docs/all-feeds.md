@@ -1,4 +1,4 @@
-# All feeds: Linux 1.8.0
+# All feeds on Linux
 
 Both subscription lists prepend a virtual All row at two subscriptions. The
 row is presentation only: it has no URL, is never stored, exported, deleted,
@@ -17,7 +17,7 @@ fall back defensively. Date ordering is newest first, missing timestamps last.
 Source ordering uses case-insensitive Czech/English alphabetic keys, including
 Czech č/ř/š/ž and ch after h, followed by source URL (distinct feeds), then date.
 Ties use title and source-scoped entry identity. No process-global locale change
-is made. Sorting is local, preserves selected item identity and leaves keyboard
+is made. Sorting is local, preserves the last focused item and leaves keyboard
 focus on the dropdown. Back restores the All subscription row.
 
 Each source is fetched through the existing bounded, secure feed client on an
@@ -25,7 +25,7 @@ application worker. Loads are sequential, avoiding concurrent use of its HTTP
 session. Closing the view stops subsequent fetches and ignores late results;
 the already-running request retains the client's existing network timeout.
 Successful source results remain visible after individual failures. The status
-names failed sources and Retry reloads all sources. Manual notification
+reports the failure count and names up to five failed sources. Retry reloads all sources. Manual notification
 checkpoints advance only for actual successful source URLs, never for All.
 
 ## Verification and release gates
@@ -44,6 +44,5 @@ checkpoints advance only for actual successful source URLs, never for All.
   a failed feed, Retry, Czech/English and 200% text. This is a required manual
   check, not an assertion that Orca was tested on the Windows development host.
 
-The Windows development host has no GTK/PyGObject, Fedora or WSL runtime. Native
-GTK, AT-SPI and RPM release gates must run in the Fedora 45 CI environment or
-on the physical Fedora system; Windows-only checks do not replace those gates.
+Run the native GTK, AT-SPI and package tests on both Fedora 44 and Fedora
+45, and the Sona build and accessibility checks before release.

@@ -14,6 +14,11 @@ The consumer-owned lock is deliberately outside the public manifest; run
 `python3 -B tools/validate_vendored_contract.py` to validate the unchanged
 public snapshot and the additional lock as two explicit layers.
 
+For Nova Sport 3–6 and Oneplay Sport 1–4, Linux uses the exact SMS name
+from the catalogue to look up TV Seznam first. If it has no listings or
+fails, Linux tries SMS.cz. Oneplay Sport MD stations keep their own names
+and go directly to SMS.cz. The shared catalogue stays unchanged.
+
 ## Updating the vendored release
 
 Check out an immutable semantic tag of `vlcekapps/arss-contract` separately,

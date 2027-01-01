@@ -769,21 +769,17 @@ def inspect_settings(application: Atspi.Accessible) -> None:
             f"preview buttons: {[safe_name(node) for node in previews]}"
         )
     expected_english = {
-        "Application language": "l",
-        "Automatic RSS check": "r",
-        "Automatic podcast check": "p",
+        "Application language",
+        "Automatic RSS check",
+        "Automatic podcast check",
     }
     expected_czech = {
-        "Jazyk aplikace": "j",
-        "Automatická kontrola RSS": "r",
-        "Automatická kontrola podcastů": "p",
+        "Jazyk aplikace",
+        "Automatická kontrola RSS",
+        "Automatická kontrola podcastů",
     }
     names = {safe_name(control) for control in dropdowns}
-    if set(expected_english).issubset(names):
-        expected = expected_english
-    elif set(expected_czech).issubset(names):
-        expected = expected_czech
-    else:
+    if names not in (expected_english, expected_czech):
         raise AssertionError(f"Settings controls have ambiguous names: {sorted(names)}")
 
 
@@ -1087,17 +1083,18 @@ def inspect_invalid_form(application: Atspi.Accessible) -> None:
             for node in current
         ),
     )
-    form_entries = [node for node in nodes if safe_role(node) is Atspi.Role.ENTRY]
-    if not form_entries:
-        raise AssertionError("The Add address form exposes no entry")
-    if not any(
-        "feed" in safe_name(node).casefold()
-        or "address" in safe_name(node).casefold()
-        or "adresa" in safe_name(node).casefold()
-        for node in form_entries
-    ):
+    # GTK can expose the address as editable TEXT while the RSS filter in
+    # the main window is an ENTRY. Match the actual field in both locales.
+    form_entries = [
+        node
+        for node in nodes
+        if safe_role(node) in {Atspi.Role.ENTRY, Atspi.Role.TEXT}
+        and node.get_state_set().contains(Atspi.StateType.EDITABLE)
+    ]
+    address_names = {"Feed address", "Adresa feedu"}
+    if not any(safe_name(node) in address_names for node in form_entries):
         raise AssertionError(
-            "The Add address entry has no useful accessible name: "
+            "The Add address form has no named editable address field: "
             f"{[safe_name(node) for node in form_entries]}"
         )
     submit = next(
@@ -1116,6 +1113,8 @@ def inspect_invalid_form(application: Atspi.Accessible) -> None:
     def invalid_is_exposed(current: list[Atspi.Accessible]) -> bool:
         for node in current:
             if safe_role(node) not in {Atspi.Role.ENTRY, Atspi.Role.TEXT}:
+                continue
+            if safe_name(node) not in address_names:
                 continue
             try:
                 if node.get_state_set().contains(Atspi.StateType.INVALID_ENTRY):

@@ -6,12 +6,13 @@ from types import SimpleNamespace
 import unittest
 from unittest.mock import Mock, call, patch
 
-from arss.gtk_helpers import AccessibleMenuPopover, Gdk, Gtk
+from arss.gtk_helpers import AccessibleMenuPopover, Gdk, Gtk, bind_backspace
 from arss.i18n import Translator
 from arss.models import FeedArticle, FeedSubscription
 from arss.ui import (
     MAIN_PAGE_NAMES,
     THANK_AUTHOR_URL,
+    ItemsWindow,
     MainWindow,
     SettingsPage,
     SubscriptionPage,
@@ -63,7 +64,7 @@ class UiHelperTest(unittest.TestCase):
         )
 
     def test_version_fallback_uses_the_installed_package_version(self) -> None:
-        self.assertEqual("1.8.0", application_version(SimpleNamespace()))
+        self.assertEqual("1.8.1", application_version(SimpleNamespace()))
         self.assertEqual(
             "custom",
             application_version(SimpleNamespace(version="custom")),
@@ -130,6 +131,8 @@ class UiHelperTest(unittest.TestCase):
         self.assertIn("exclusively controls the system notification sound", help_text)
         self.assertIn("shared catalogue order", help_text)
         self.assertIn("name or alias", help_text)
+        for language in ("cs", "en"):
+            self.assertIn("Backspace", Translator(language)("help_text"))
 
     def test_only_absolute_http_addresses_are_external_web_links(self) -> None:
         self.assertTrue(valid_web_url("https://example.test/path"))
@@ -255,8 +258,10 @@ class UiHelperTest(unittest.TestCase):
         tabs = tuple(Mock(name=f"tab-{index}") for index in range(4))
         window = SimpleNamespace(
             select_page=Mock(),
+            current_page=lambda: 2,
             page_tabs=lambda: tabs,
         )
+        window.focus_current_tab = lambda: MainWindow.focus_current_tab(window)
         parameter = SimpleNamespace(get_int32=lambda: 2)
 
         with patch("arss.ui.focus_later") as move_focus:
@@ -264,6 +269,88 @@ class UiHelperTest(unittest.TestCase):
 
         window.select_page.assert_called_once_with(2)
         move_focus.assert_called_once_with(tabs[2])
+
+    def test_backspace_navigates_once_per_physical_press(self) -> None:
+        target, back = Mock(), Mock()
+        bind_backspace(target, back)
+        keys = target.add_controller.call_args.args[0]
+        plain = Gdk.ModifierType(0)
+        for _ in range(3):
+            self.assertTrue(keys.emit("key-pressed", Gdk.KEY_BackSpace, 22, plain))
+        back.assert_not_called()
+        keys.emit("key-released", Gdk.KEY_BackSpace, 22, plain)
+        keys.emit("key-released", Gdk.KEY_BackSpace, 22, plain)
+        back.assert_called_once_with()
+        self.assertTrue(keys.emit("key-pressed", Gdk.KEY_BackSpace, 22, plain))
+        keys.emit("key-released", Gdk.KEY_BackSpace, 22, plain)
+        self.assertEqual(2, back.call_count)
+
+    def test_modified_backspace_and_other_keys_do_not_navigate(self) -> None:
+        target, back = Mock(), Mock()
+        bind_backspace(target, back)
+        keys = target.add_controller.call_args.args[0]
+        plain = Gdk.ModifierType(0)
+        for modifier in (
+            Gdk.ModifierType.CONTROL_MASK,
+            Gdk.ModifierType.SHIFT_MASK,
+            Gdk.ModifierType.ALT_MASK,
+            Gdk.ModifierType.SUPER_MASK,
+        ):
+            self.assertFalse(keys.emit("key-pressed", Gdk.KEY_BackSpace, 22, modifier))
+            self.assertFalse(keys.emit("key-pressed", Gdk.KEY_BackSpace, 22, plain))
+            keys.emit("key-released", Gdk.KEY_BackSpace, 22, plain)
+        self.assertFalse(keys.emit("key-pressed", Gdk.KEY_Delete, 119, plain))
+        keys.emit("key-released", Gdk.KEY_Delete, 119, plain)
+        back.assert_not_called()
+
+    def test_closed_items_window_ignores_late_feed_results(self) -> None:
+        window = Mock()
+        window._cancelled = threading.Event()
+        window.get_application.return_value = None
+        ItemsWindow._all_loaded(window, Mock())
+        ItemsWindow._loaded(window, Mock())
+        ItemsWindow._failed(window, OSError("offline"))
+        window.busy.stop.assert_not_called()
+        window.parent_window.services.record_feed_seen.assert_not_called()
+
+    def test_back_restores_the_subscription_with_or_without_all(self) -> None:
+        target = FeedSubscription("Second", "https://example.test/second")
+        page = SimpleNamespace(
+            list_box=Mock(), filter_entry=Mock(), window=SimpleNamespace(t=Translator("en")),
+            items=[FeedSubscription("First", "https://example.test/first"), target],
+        )
+        page._visible_items = lambda: SubscriptionPage._visible_items(page)
+        page._shows_all = lambda: SubscriptionPage._shows_all(page)
+        with patch("arss.ui.focus_list_item_later") as focus:
+            for query, position in (("", 2), ("sec", 0)):
+                page.filter_entry.get_text.return_value = query
+                SubscriptionPage._items_closed(page, Mock(), target.url)
+                focus.assert_called_once_with(page.list_box, position)
+                focus.reset_mock()
+            SubscriptionPage._items_closed(page, Mock(), page.items[0].url)
+            SubscriptionPage._all_closed(page)
+            focus.assert_not_called()
+            page.filter_entry.get_text.return_value = ""
+            SubscriptionPage._all_closed(page)
+            focus.assert_called_once_with(page.list_box, 0)
+
+    def test_sort_remembers_last_focused_row_after_leaving_the_list(self) -> None:
+        window = Mock()
+        window.kind = "rss"
+        first, second = Mock(), Mock()
+        window._displayed = (first, second)
+        binding = Mock()
+        binding.get_position.return_value = 1
+        row = window.list_box.get_focus_child.return_value
+        window.list_box._arss_bindings = {row.get_first_child(): binding}
+        ItemsWindow._remember_entry(window)
+        window.list_box.get_focus_child.return_value = None
+        ItemsWindow._remember_entry(window)
+        self.assertIs(window._focused_entry, second)
+        window._aggregate.failed = ()
+        with patch("arss.ui.order_all", return_value=(second, first)), patch("arss.ui.clear_list"):
+            ItemsWindow._render_all(window)
+        window.list_box.scroll_to.assert_called_once_with(0, Gtk.ListScrollFlags.FOCUS, None)
 
     def test_only_filter_layout_change_reflows_subscription_pages(self) -> None:
         application = SimpleNamespace(preferences_changed=Mock())
