@@ -137,7 +137,7 @@ MESSAGES: dict[str, dict[str, str]] = {
             "seřazené podle vysílatele a otevřený seznam lze filtrovat "
             "podle názvu. Každý pořad je jediný přístupný řádek."
         ),
-        "guide_source_note": "Data poskytují Česká televize, Centrum.cz, Český rozhlas a SMS.cz.",
+        "guide_source_note": "Data poskytují Česká televize, Centrum.cz, Český rozhlas, TV Seznam a SMS.cz.",
         "program_heading": "{station} — {date}",
         "programs_count": "{station} — {date} ({count})",
         "empty_program": "Pro tuto stanici a datum není program k dispozici.",
@@ -233,7 +233,9 @@ MESSAGES: dict[str, dict[str, str]] = {
             "přepínejte kartami, šipkami nebo Alt+1 až Alt+4. Enter aktivuje "
             "vybranou položku. RSS kanál otevře seznam článků; článek se vždy "
             "otevře ve výchozím externím prohlížeči. Podcast otevře seznam "
-            "epizod a epizoda interní přehrávač ARSS. V přehrávači jsou "
+            "epizod a epizoda interní přehrávač ARSS. Ze seznamu článků nebo "
+            "epizod se klávesou Backspace vrátíte na původní odběr. Dalším "
+            "stiskem Backspace přejdete na kartu RSS nebo Podcasty. V přehrávači jsou "
             "Play/Pause, posun o 15 sekund zpět a 30 sekund vpřed, při známé "
             "délce také posuvník, hlasitost 0 až 100 % a rychlost 0,5× až 2×. "
             "Přehrávání "
@@ -396,7 +398,7 @@ MESSAGES: dict[str, dict[str, str]] = {
             "ordered by broadcaster and the open list can be filtered by "
             "name. Every programme is one accessible row."
         ),
-        "guide_source_note": "Data is provided by Czech Television, Centrum.cz, Czech Radio and SMS.cz.",
+        "guide_source_note": "Data is provided by Czech Television, Centrum.cz, Czech Radio, TV Seznam and SMS.cz.",
         "program_heading": "{station} — {date}",
         "programs_count": "{station} — {date} ({count})",
         "empty_program": "No programme is available for this station and date.",
@@ -492,7 +494,9 @@ MESSAGES: dict[str, dict[str, str]] = {
             "arrow keys or Alt+1 through Alt+4. Enter activates the selected item. "
             "An RSS feed opens its article list; an article always opens in the "
             "default external browser. A podcast opens its episode list and an "
-            "episode opens the internal ARSS player. The player provides Play/Pause, "
+            "episode opens the internal ARSS player. In the article or episode list, "
+            "press Backspace to return to the original subscription. Press Backspace "
+            "again to focus the RSS or Podcasts tab. The player provides Play/Pause, "
             "15 seconds back and 30 seconds forward, plus a timeline slider when "
             "the duration is known, volume from 0 to 100%, and speeds from 0.5× "
             "to 2×. Playback "

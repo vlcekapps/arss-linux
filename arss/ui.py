@@ -12,7 +12,6 @@ from concurrent.futures import Future
 from dataclasses import dataclass
 from datetime import date as Date
 import locale as system_locale
-from pathlib import Path
 import time
 from typing import Any, Protocol, TypeVar
 from urllib.parse import urlsplit
@@ -39,6 +38,7 @@ from .gtk_helpers import (
     ReadableStatus,
     alert,
     append_list_item,
+    bind_backspace,
     clear_box,
     clear_list,
     confirm,
@@ -340,8 +340,11 @@ class MainWindow(Adw.ApplicationWindow):
         self.add_action(close_action)
 
     def _activate_page(self, _action: Gio.SimpleAction, parameter: GLib.Variant) -> None:
-        index = parameter.get_int32()
-        self.select_page(index)
+        self.select_page(parameter.get_int32())
+        self.focus_current_tab()
+
+    def focus_current_tab(self) -> None:
+        index = self.current_page()
         tabs = self.page_tabs()
         if 0 <= index < len(tabs):
             focus_later(tabs[index])
@@ -592,6 +595,7 @@ class SubscriptionPage(Gtk.Box):
         self.filter_entry.connect("search-changed", lambda _entry: self.render())
         self.filter_box = labelled(f"_{window.t(filter_key)}", self.filter_entry)
         self.list_box = navigable_list(window.t(title_key))
+        bind_backspace(self.list_box, window.focus_current_tab)
         self.list_scroll = scrolled_content(self.list_box)
         self.list_scroll.set_vexpand(True)
         self.empty = ReadableStatus()
@@ -718,7 +722,16 @@ class SubscriptionPage(Gtk.Box):
         )
 
     def _open(self, subscription: FeedSubscription) -> None:
-        ItemsWindow(self.window, self.kind, subscription).present()
+        items = ItemsWindow(self.window, self.kind, subscription)
+        items.connect("close-request", self._items_closed, subscription.url)
+        items.present()
+
+    def _items_closed(self, _items: Gtk.Window, url: str) -> bool:
+        for index, subscription in enumerate(self._visible_items()):
+            if subscription.url == url:
+                focus_list_item_later(self.list_box, index)
+                break
+        return False
 
     def _open_default(self, _button: Gtk.Button) -> None:
         url = self.window.state.get("default_feed_url")
@@ -1017,6 +1030,7 @@ class ItemsWindow(FormWindow):
     def __init__(self, parent: MainWindow, kind: str, subscription: FeedSubscription) -> None:
         title = parent.t("articles" if kind == "rss" else "episodes")
         super().__init__(parent, title, parent.t("back"), width=840, height=700)
+        bind_backspace(self, self.close)
         self.parent_window = parent
         self.kind = kind
         self.subscription = subscription
@@ -1050,6 +1064,9 @@ class ItemsWindow(FormWindow):
         )
 
     def _loaded(self, feed: ParsedFeed) -> None:
+        if self.get_application() is None:
+            # The user went back while the feed was loading.
+            return
         self.busy.stop()
         record_manual_checkpoint(
             self.parent_window.services,
@@ -1078,6 +1095,8 @@ class ItemsWindow(FormWindow):
         focus_list_item_later(self.list_box, 0)
 
     def _failed(self, error: BaseException) -> None:
+        if self.get_application() is None:
+            return
         self.busy.stop()
         self.status.set_status(
             feed_error_message(self.parent_window.t, error)

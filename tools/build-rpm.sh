@@ -6,13 +6,17 @@ set -euo pipefail
 script_directory="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 project_directory="$(cd -- "${script_directory}/.." && pwd)"
 spec_file="${project_directory}/packaging/arss.spec"
-rpm_release="${ARSS_RPM_RELEASE:-2}"
-source_date_epoch="${SOURCE_DATE_EPOCH:-1786406400}"
+source_date_epoch="${SOURCE_DATE_EPOCH:-1798761600}"
 output_directory="${ARSS_RPM_OUTPUT:-${project_directory}/dist/rpm}"
 
-if [[ ! "${rpm_release}" =~ ^[1-9][0-9]*$ ]]; then
-    echo "ARSS_RPM_RELEASE must be a positive integer." >&2
-    exit 2
+# Keep the default release in the spec so direct rpmbuild and this script agree.
+release_args=()
+if [[ -n "${ARSS_RPM_RELEASE:-}" ]]; then
+    if [[ ! "${ARSS_RPM_RELEASE}" =~ ^[1-9][0-9]*$ ]]; then
+        echo "ARSS_RPM_RELEASE must be a positive integer." >&2
+        exit 2
+    fi
+    release_args=(--define "arss_release ${ARSS_RPM_RELEASE}")
 fi
 if [[ ! "${source_date_epoch}" =~ ^[0-9]+$ ]]; then
     echo "SOURCE_DATE_EPOCH must be a non-negative integer." >&2
@@ -92,7 +96,7 @@ SOURCE_DATE_EPOCH="${source_date_epoch}" rpmbuild -ba \
     --define "_tmppath ${rpm_temp_directory}" \
     --define "_buildhost localhost" \
     --define "_smp_build_ncpus 1" \
-    --define "arss_release ${rpm_release}" \
+    "${release_args[@]}" \
     --define "use_source_date_epoch_as_buildtime 1" \
     "${rpm_top_directory}/SPECS/arss.spec"
 

@@ -57,6 +57,18 @@ class JsonPreferencesTest(unittest.TestCase):
     def tearDown(self) -> None:
         self.temporary.cleanup()
 
+    def test_renamed_radio_stations_keep_the_saved_choice_without_writing_on_read(self) -> None:
+        for old, new in (
+            ("sms:Jemne Melodie", "sms:Rádio Melody"),
+            ("sms:Rádio Anténa Rock", "sms:Rádio ROCK"),
+            ("sms:Other", "sms:Other"),
+        ):
+            with self.subTest(old=old):
+                self.preferences.guide_radio_station_id = old
+                before = self.path.read_bytes()
+                self.assertEqual(new, JsonPreferences(self.path).guide_radio_station_id)
+                self.assertEqual(before, self.path.read_bytes())
+
     def test_defaults_and_typed_properties_round_trip_atomically(self) -> None:
         self.assertEqual("system", self.preferences.language)
         self.assertFalse(self.preferences.background_checks_enabled)

@@ -1,7 +1,7 @@
-%{!?arss_release:%global arss_release 2}
+%{!?arss_release:%global arss_release 1}
 
 Name:           arss
-Version:        1.6.14
+Version:        1.6.19
 Release:        %{arss_release}%{?dist}
 Summary:        Accessible GTK 4 feed, podcast, and programme reader
 
@@ -13,6 +13,7 @@ BuildArch:      noarch
 
 BuildRequires:  appstream
 BuildRequires:  desktop-file-utils
+BuildRequires:  gobject-introspection
 BuildRequires:  gstreamer1
 BuildRequires:  gstreamer1-plugins-base
 BuildRequires:  gtk4 >= 4.20
@@ -23,6 +24,7 @@ BuildRequires:  python3-gobject >= 3.48
 BuildRequires:  python3-requests >= 2.31
 BuildRequires:  systemd-rpm-macros
 
+Requires:       gobject-introspection
 Requires:       gstreamer1
 Requires:       gstreamer1-plugins-bad-free
 Requires:       gstreamer1-plugins-base
@@ -72,6 +74,24 @@ systemd-analyze verify redhat-linux-build/arss-monitor@.service data/arss-monito
 %doc %{_datadir}/doc/arss-linux/desktop-integration.md
 
 %changelog
+* Fri Jan 01 2027 Codex <codex@localhost> - 1.6.19-1
+- Refresh station sources, preserve OPML titles and improve playback controls
+
+* Fri Jan 01 2027 Codex <codex@localhost> - 1.6.18-2
+- Build for Fedora 44 and 45 with each release's system Python
+
+* Fri Jan 01 2027 Codex <codex@localhost> - 1.6.18-1
+- Keep the pointer from interrupting keyboard navigation in scrolling lists
+
+* Fri Jan 01 2027 Codex <codex@localhost> - 1.6.17-1
+- Restore TV listings for Nova Sport 3 through 6 and Oneplay Sport 1 through 4
+
+* Fri Jan 01 2027 Codex <codex@localhost> - 1.6.16-1
+- Navigate back through RSS and podcast lists with Backspace
+
+* Fri Jan 01 2027 Codex <codex@localhost> - 1.6.15-1
+- Show programmes currently airing on Czech Television and their descriptions
+
 * Wed Aug 12 2026 Pavel Vlček <pavel@example.invalid> - 1.6.14-2
 - Rebuild the package for Fedora 45 and the Python 3.15 ABI
 - Verify the current GTK, libadwaita and GStreamer prerelease stack

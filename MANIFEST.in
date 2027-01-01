@@ -5,6 +5,7 @@ include meson_options.txt
 include pyproject.toml
 include run.sh
 include tools/build-rpm.sh
+include tools/check-fedora-rpms.sh
 
 recursive-include arss/data *
 prune arss/data/sounds

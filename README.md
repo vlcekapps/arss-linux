@@ -14,6 +14,10 @@ položek. Uživatelská data jsou v
 `$XDG_DATA_HOME/arss`, nastavení v `$XDG_CONFIG_HOME/arss` a omezené checkpointy
 automatických kontrol v `$XDG_STATE_HOME/arss`.
 
+Program stanic Nova Sport 3 až 6 a Oneplay Sport 1 až 4 načítá ARSS
+ze služby TV Seznam. Pokud služba nevrátí použitelný program, ARSS
+zkusí původní zdroj SMS.cz. Uložený výběr stanice zůstává zachovaný.
+
 Zvukovou signalizaci oznámení vybírá GNOME podle systémového nastavení. ARSS
 nepřibaluje ani samostatně nepřehrává vlastní zvuky oznámení.
 
@@ -29,7 +33,7 @@ pomocí `pip`.
 
 ```bash
 sudo dnf install \
-  python3 python3-gobject python3-requests gtk4 libadwaita \
+  python3 python3-gobject python3-requests gtk4 libadwaita gobject-introspection \
   gstreamer1 gstreamer1-plugins-base gstreamer1-plugins-good \
   gstreamer1-plugins-bad-free gstreamer1-plugins-ugly-free
 ```
@@ -96,15 +100,35 @@ systemd pošle běžící službě `SIGTERM`; klient uzavře aktivní odpověď 
 nedokončený běh neposune checkpoint ani čas poslední kontroly. Kliknutí na
 oznámení nadále aktivuje běžnou grafickou aplikaci přes D-Bus.
 
-## RPM pro Fedoru
+## RPM pro Fedoru 44 a 45
 
-Lokální RPM a zdrojové SRPM se sestaví bez přístupu k síti:
+Fedora 44 používá Python 3.14 a Fedora 45 Python 3.15. I balíček
+`noarch` ukládá moduly do adresáře konkrétní verze Pythonu. Pro Fedoru
+44 proto vyberte soubor s `.fc44.` v názvu a pro Fedoru 45 soubor
+s `.fc45.`. V adresáři se staženým balíčkem nejprve porovnejte jeho
+SHA-256 s údajem od autora. Například pro Fedoru 45 použijte
+
+```bash
+sha256sum arss-1.6.19-1.fc45.noarch.rpm
+sudo dnf install ./arss-1.6.19-1.fc45.noarch.rpm
+```
+
+Místně sestavené balíčky ARSS jsou bez podpisu. Na Fedoře 45 příkaz
+`rpm -U` ve výchozím nastavení vyžaduje podpis. Pokud vaše instalace
+vyžaduje podpis i pro místní balíčky v DNF, použijte balíček podepsaný
+klíčem, kterému důvěřujete.
+
+### Sestavení obou vydání
+
+Pro každou Fedoru spusťte následující příkazy v samostatném prostředí
+daného vydání nad stejnou revizí ARSS. Po instalaci závislostí už
+sestavení přístup k síti nepotřebuje.
 
 ```bash
 sudo dnf install \
-  rpm-build meson ninja-build python3-devel python3-setuptools \
-  python3-gobject python3-requests \
-  gtk4 libadwaita appstream desktop-file-utils \
+  rpm-build redhat-rpm-config systemd-rpm-macros systemd tar gzip findutils \
+  meson ninja-build python3-devel python3-setuptools python3-gobject \
+  python3-requests gtk4 libadwaita gobject-introspection appstream desktop-file-utils \
   gstreamer1 gstreamer1-plugins-base gstreamer1-plugins-good \
   gstreamer1-plugins-bad-free gstreamer1-plugins-ugly-free
 cd arss-linux
@@ -117,24 +141,27 @@ potom vytvoří normalizovaný zdrojový archiv v dočasném adresáři pod
 `/tmp`, spustí deterministické jednotkové testy a validaci metadat a nakonec
 sestaví binární RPM i SRPM. Normalizovaný archiv `arss-VERZE.tar.gz` uloží
 k balíčkům, takže je možné samostatně ověřit jeho kontrolní součet.
-RPM release lze pro další sestavení stejné verze zvýšit například
-příkazem:
+
+Obě binární RPM zkopírujte do společného adresáře `dist/rpm`.
+Na jedné z Fedor pak ověřte čísla vydání, závislosti a cesty k modulům
+Pythonu. Kontrola vypíše také SHA-256 obou balíčků.
+
+```bash
+./tools/check-fedora-rpms.sh
+```
+
+Výchozí číslo vydání RPM určuje `arss_release` v `packaging/arss.spec`.
+Pro jednorázovou změnu použijte při sestavení i kontrole stejnou
+hodnotu proměnné `ARSS_RPM_RELEASE`. Například pro vydání 3 spusťte
 
 ```bash
 ARSS_RPM_RELEASE=3 ./tools/build-rpm.sh
 ```
 
-RPM obsahující moduly Pythonu je nutné sestavit zvlášť pro každé vydání
-Fedory, které přechází na nové Python ABI. Balíček `1.6.14-2.fc45` je ověřený
-na Fedoře 45 s Pythonem 3.15; starší sestavení `.fc44` vyžaduje Python 3.14 a
-na Fedoře 45 se proto nemá instalovat ani používat.
-
-Jiné umístění výsledků lze zvolit pomocí `ARSS_RPM_OUTPUT`. Pro opakovatelný
-obsah zdrojového archivu je výchozí `SOURCE_DATE_EPOCH` pevně svázán s
-vydáním 1.6.14; při nové verzi je nutné aktualizovat jej spolu s datem
-vydání. Samotné RPM kontejnery nemusejí mít mezi dvěma buildy shodný SHA-256,
-protože RPM 6 ukládá do SRPM expandovanou dočasnou cestu; normalizovaný
-zdrojový archiv a instalovaný payload jsou však shodné.
+Jiné umístění výsledků lze pro oba skripty zvolit pomocí `ARSS_RPM_OUTPUT`.
+Výchozí `SOURCE_DATE_EPOCH` odpovídá datu vydání 1.6.19. Při změně verze
+jej aktualizujte spolu s datem vydání. Normalizovaný zdrojový archiv lze
+porovnat mezi sestaveními. Výsledná RPM mají vlastní kontrolní součty.
 
 ## Testy
 
@@ -167,6 +194,14 @@ obsahových seznamů proto navíc vychází z oficiální dokumentace
 [`Gtk.ListView`](https://docs.gtk.org/gtk4/class.ListView.html) a
 [`Gtk.ListTabBehavior`](https://docs.gtk.org/gtk4/enum.ListTabBehavior.html).
 Šipky mění položku, Enter ji aktivuje a Tab projde jen jejími vedlejšími akcemi.
+Při posouvání seznamu zůstává fokus na položce, na kterou jste došli
+klávesnicí. Ukazatel myši může zůstat nad seznamem. Jedním kliknutím
+stále otevřete položku pod ukazatelem.
+V seznamu článků nebo epizod vás `Backspace` vrátí na původní RSS kanál
+nebo podcast. Další stisk přesune fokus na kartu RSS nebo Podcasty.
+Podržení klávesy provede jen jeden krok. V poli filtru zůstává
+`Backspace` vyhrazený pro mazání textu.
+
 GTK 4.20 je minimem mimo jiné proto, že od této verze standardní
 `Gtk.DropDown` zveřejňuje asistivním technologiím vybranou položku a textovou
 hodnotu bez vlastní, neúplné implementace. Seznam stanic používá také nativní
