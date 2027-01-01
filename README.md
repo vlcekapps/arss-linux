@@ -14,6 +14,10 @@ položek. Uživatelská data jsou v
 `$XDG_DATA_HOME/arss`, nastavení v `$XDG_CONFIG_HOME/arss` a omezené checkpointy
 automatických kontrol v `$XDG_STATE_HOME/arss`.
 
+Program stanic Nova Sport 3 až 6 a Oneplay Sport 1 až 4 načítá ARSS
+ze služby TV Seznam. Pokud služba nevrátí použitelný program, ARSS
+zkusí původní zdroj SMS.cz. Uložený výběr stanice zůstává zachovaný.
+
 Zvukovou signalizaci oznámení vybírá GNOME podle systémového nastavení. ARSS
 nepřibaluje ani samostatně nepřehrává vlastní zvuky oznámení.
 
@@ -125,7 +129,7 @@ ARSS_RPM_RELEASE=3 ./tools/build-rpm.sh
 
 Jiné umístění výsledků lze zvolit pomocí `ARSS_RPM_OUTPUT`. Pro opakovatelný
 obsah zdrojového archivu je výchozí `SOURCE_DATE_EPOCH` pevně svázán s
-vydáním 1.6.16; při nové verzi je nutné aktualizovat jej spolu s datem
+vydáním 1.6.17; při nové verzi je nutné aktualizovat jej spolu s datem
 vydání. Samotné RPM kontejnery nemusejí mít mezi dvěma buildy shodný SHA-256,
 protože RPM 6 ukládá do SRPM expandovanou dočasnou cestu; normalizovaný
 zdrojový archiv a instalovaný payload jsou však shodné.
