@@ -345,6 +345,60 @@ class GuideRepositoryTests(unittest.TestCase):
         self.assertEqual(1, sum("/services-old/" in url for url in source.urls))
         self.assertEqual(2, sum("api/broadcasting" in url for url in source.urls))
 
+    def test_nova_sport_4_loads_the_requested_prague_day_without_sms(self) -> None:
+        source = _FakeSource(lambda _url, _accept: fixture("seznam_schedule.json"))
+        station = GuideStation("sms:Nova Sport 4", "Nova Sport 4", GuideMedium.TELEVISION)
+        entries = GuideRepository(source).load_program(station, GuideDate(2027, 1, 1))
+        self.assertEqual(
+            ["https://tv.seznam.cz/api/schedule/631?timestamp_from=1798758000&timestamp_to=1798844400"],
+            source.urls,
+        )
+        self.assertEqual(
+            ["Overnight", "Burnley FC - Sheffield United", "Late match"],
+            [entry.title for entry in entries],
+        )
+        match = entries[1]
+        self.assertEqual(instant("2027-01-01T18:25:00+01:00"), match.start_millis)
+        self.assertEqual(instant("2027-01-01T20:45:00+01:00"), match.end_millis)
+        self.assertEqual("Přímý přenos z Anglie.", match.description)
+        self.assertEqual(
+            "https://tv.seznam.cz/clanek/tv-program-nova-sport-4-burnley-fc-sheffield-united-167670072",
+            match.program_url,
+        )
+        self.assertEqual(instant("2027-01-02T01:00:00+01:00"), entries[-1].end_millis)
+
+    def test_sports_guide_respects_clock_changes_and_falls_back_on_failure(self) -> None:
+        def response(url: str, _accept: str) -> bytes:
+            if "tv.seznam.cz" in url:
+                raise GuideNetworkException("offline")
+            return fixture("sms_program.html")
+
+        station = GuideStation("sms:Oneplay Sport 2", "Oneplay Sport 2", GuideMedium.TELEVISION)
+        for date, start, end in (
+            (GuideDate(2027, 3, 28), 1806188400, 1806271200),
+            (GuideDate(2027, 10, 31), 1824933600, 1825023600),
+        ):
+            with self.subTest(date=date):
+                source = _FakeSource(response)
+                self.assertEqual(2, len(GuideRepository(source).load_program(station, date)))
+                self.assertEqual(
+                    [
+                        f"https://tv.seznam.cz/api/schedule/894?timestamp_from={start}&timestamp_to={end}",
+                        f"https://m.tv.sms.cz/?cas=0&den={date.iso()}&stanice=Oneplay+Sport+2",
+                    ],
+                    source.urls,
+                )
+
+    def test_sports_guide_does_not_show_another_channel(self) -> None:
+        station = GuideStation("sms:Nova Sport 3", "Nova Sport 3", GuideMedium.TELEVISION)
+        for data in (b"not json", b"{}", fixture("seznam_schedule.json")):
+            source = _FakeSource(
+                lambda url, _accept: data if "tv.seznam.cz" in url else fixture("sms_program.html")
+            )
+            result = GuideRepository(source).load_program(station, GuideDate(2027, 1, 1))
+            self.assertEqual(2, len(source.urls))
+            self.assertEqual("sms:2140925363", result[0].id)
+
     def test_non_ct_uses_centrum_and_radio_falls_back_to_encoded_sms(self) -> None:
         centrum_source = _FakeSource(
             lambda url, _accept: fixture("centrum_program.json")
@@ -365,8 +419,8 @@ class GuideRepositoryTests(unittest.TestCase):
         )
         television_entries = GuideRepository(television_source).load_program(
             GuideStation(
-                "sms:Nova Sport 6",
-                "Nova Sport 6",
+                "sms:Oneplay Sport MD4",
+                "Oneplay Sport MD4",
                 GuideMedium.TELEVISION,
             ),
             GuideDate(2026, 7, 22),
@@ -375,7 +429,7 @@ class GuideRepositoryTests(unittest.TestCase):
         self.assertEqual(
             [
                 "https://m.tv.sms.cz/?cas=0&den=2026-07-22"
-                "&stanice=Nova+Sport+6"
+                "&stanice=Oneplay+Sport+MD4"
             ],
             television_source.urls,
         )

@@ -1,19 +1,20 @@
 diff --git a/WHATS-NEW.txt b/WHATS-NEW.txt
-index 98b7fc8..9abb624 100644
+index b88d7e5..cf2369e 100644
 --- a/WHATS-NEW.txt
 +++ b/WHATS-NEW.txt
-@@ -10,6 +10,11 @@ says.
+@@ -10,6 +10,12 @@ says.
  January 1, 2027
  ---------------
 
 +- ARSS reads RSS and Atom feeds, plays podcasts and lists Czech TV and
-+  radio programmes. In the list of articles or episodes, press Backspace
++  radio programmes, including Nova Sport 3 to 6 and Oneplay Sport 1 to 4.
++  In the list of articles or episodes, press Backspace
 +  to return to the same subscription. Press it again to focus the RSS or
 +  Podcasts tab. Add or remove ARSS in Sona Manager under Get Software,
 +  or use "sona add arss" and "sona remove arss".
- - System Monitor says how your computer is doing, in plain words. It is in
-   the Main Menu, and it is the This computer tab (Alt+T) of the Task Manager
-   (Control+Shift+Escape). The first line says whether anything is wrong, and
+ - Klango, the audio portal and social network for blind people, can now be
+   added in Sona Manager (Get Software), or with sona add klango. It is
+   Klango 4 for Linux, a beta version, so Wine is not needed. The first
 diff --git a/team-software/arss.nix b/team-software/arss.nix
 new file mode 100644
 index 0000000..7c1c7e5
@@ -150,7 +151,7 @@ index 0000000..7c1c7e5
 +  };
 +}
 diff --git a/team-software/catalog.json b/team-software/catalog.json
-index a09149f..0428c9d 100644
+index a09149f..1a2929b 100644
 --- a/team-software/catalog.json
 +++ b/team-software/catalog.json
 @@ -150,5 +150,17 @@
@@ -162,10 +163,10 @@ index a09149f..0428c9d 100644
 +    "name": "ARSS",
 +    "about": "a reader for RSS and Atom feeds with a podcast player and a Czech TV and radio guide",
 +    "by": "Pavel Vlček",
-+    "version": "1.6.16",
++    "version": "1.6.17",
 +    "repo": "vlcekapps/arss-linux",
-+    "rev": "93a1fa6146f2cc3e0eb6ead51456e1e6979ff91e",
-+    "hash": "sha256-PZuXB6kRcJrrz7svGJZwhmwL+v1oQAOIg3y4HIzQGgM=",
++    "rev": "307daf7ec0177394b65c4c4b5ca86ee187a7060a",
++    "hash": "sha256-taxKvUTfZijPu+Jm3AOBY29Ig5pk/lLVZ27D0kWzPVM=",
 +    "commands": [
 +      "arss"
 +    ]

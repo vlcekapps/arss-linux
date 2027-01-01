@@ -1,10 +1,10 @@
-# ARSS 1.6.16 pro Sonu
+# ARSS 1.6.17 pro Sonu
 
-Tato větev obsahuje ovládání klávesou Backspace v RSS a podcastech,
-opravu programu ČT a návrh balíčku pro Sonu.
+Tato větev obsahuje opravy programu ČT, Nova Sport a Oneplay Sport,
+ovládání klávesou Backspace v RSS a podcastech a návrh balíčku pro Sonu.
 Soubor `arss-sona.patch` přidává do zdrojových souborů Sony položku
 katalogu, postup sestavení a zprávu o nové aplikaci. Katalog odkazuje
-na revizi ARSS `93a1fa6146f2cc3e0eb6ead51456e1e6979ff91e`.
+na revizi ARSS `307daf7ec0177394b65c4c4b5ca86ee187a7060a`.
 
 ## Instalace do vlastního účtu
 
@@ -17,7 +17,7 @@ Nix díky tomu najde všechny tři změny i před prvním commitem.
 git clone --branch sona --single-branch https://github.com/vlcekapps/arss-linux.git
 git clone https://github.com/sona-linux/Sona.git arss-sona
 cd arss-sona
-git switch -c add-arss 9c0b5fed7dbefdb772579b040b0b7013d53f94e8
+git switch -c add-arss e09eed3814991932ab6bb6f378634d414e671589
 git apply --index ../arss-linux/packaging/sona/arss-sona.patch
 nix build --no-link .#lib.teamPrograms.arss
 nix profile add .#lib.teamPrograms.arss
@@ -35,6 +35,14 @@ odběru. Dalším stiskem se přesunete na příslušnou kartu.
 Když klávesu podržíte, návrat proběhne jednou při jejím uvolnění.
 V textových polích Backspace dál maže znaky. Přehrávač má vlastní
 tlačítko Zpět. Ovládání článku v prohlížeči určuje prohlížeč.
+
+## Sportovní stanice
+
+Na kartě televizního a rozhlasového programu (Alt+3) zvolte Nova Sport 4,
+datum a tlačítko Zobrazit program. Enter otevře podrobnosti pořadu.
+Pro Nova Sport 3 až 6 a Oneplay Sport 1 až 4 používá ARSS program
+TV Seznam. Při výpadku zkusí původní zdroj SMS.cz. Výběr stanice
+z předchozí verze zůstane zachovaný.
 
 ## Ověření programu ČT
 

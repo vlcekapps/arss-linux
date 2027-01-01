@@ -39,6 +39,7 @@ CT_SCHEDULE_URL = "https://www.ceskatelevize.cz/services-old/programme/xml/sched
 ROZHLAS_STATIONS_URL = "https://api.rozhlas.cz/data/v2/meta/stations.json"
 ROZHLAS_SCHEDULE_BASE = "https://api.rozhlas.cz/data/v2/schedule/day"
 SMS_SCHEDULE_URL = "https://m.tv.sms.cz/"
+SEZNAM_SCHEDULE_BASE = "https://tv.seznam.cz/api/schedule"
 
 _WHITESPACE = re.compile(r"\s+")
 _HTML_TAG = re.compile(r"<[^>]*>", re.IGNORECASE | re.DOTALL)
@@ -640,6 +641,59 @@ def parse_centrum_program(payload: bytes, channel_id: str) -> list[GuideProgramE
     return infer_missing_ends(result)
 
 
+def parse_seznam_program(
+    payload: bytes, channel: int, day_start: int, day_end: int
+) -> list[GuideProgramEntry]:
+    """Keep broadcasts overlapping the requested day. Seznam uses Unix seconds."""
+
+    root = _json_object(payload, "Seznam guide")
+    links = root.get("_links")
+    source = links.get("tv:channel") if isinstance(links, Mapping) else None
+    if not isinstance(source, Mapping) or source.get("href") != f"/channel/{channel}":
+        raise GuideParseException("The schedule does not match the requested station.")
+    body = root.get("_embedded")
+    if not isinstance(body, Mapping):
+        return []
+    programmes = body.get("tv:programme", [])
+    if not isinstance(programmes, list):
+        raise GuideParseException("The Seznam programme list is invalid.")
+
+    # Seznam can put the last match of the day in tv:next_programme when
+    # it finishes after midnight. Do not lose it or include tomorrow's rows.
+    result: dict[int, GuideProgramEntry] = {}
+    for row in (*programmes, body.get("tv:next_programme")):
+        if not isinstance(row, Mapping):
+            continue
+        start = _json_int(row.get("time_from"))
+        end = _json_int(row.get("time_to"))
+        source_id = _json_int(row.get("id"))
+        title = clean_text(_json_text(row.get("name")))
+        if not title or source_id is None or start is None or end is None:
+            continue
+        if end <= start or end <= day_start or start >= day_end:
+            continue
+        # A bad timestamp on a show spanning midnight must not break the
+        # whole list when GTK formats the other end of the interval.
+        try:
+            datetime.fromtimestamp(start, PRAGUE_TIME_ZONE)
+            datetime.fromtimestamp(end, PRAGUE_TIME_ZONE)
+        except (OverflowError, OSError, ValueError):
+            continue
+        slug = _json_text(row.get("slug"))
+        url = None
+        if slug and re.fullmatch(r"[a-z0-9-]+", slug):
+            url = f"https://tv.seznam.cz/clanek/{slug}-{source_id}"
+        result[source_id] = GuideProgramEntry(
+            id=f"seznam:{channel}:{source_id}",
+            start_millis=start * 1000,
+            end_millis=end * 1000,
+            title=title,
+            description=clean_html(_json_text(row.get("short_description"))),
+            program_url=url,
+        )
+    return sorted(result.values(), key=lambda entry: entry.start_millis)
+
+
 def parse_rozhlas_stations(payload: bytes) -> list[GuideStation]:
     root = _json_object(payload, "Czech Radio")
     values = root.get("data")
@@ -1200,6 +1254,14 @@ class GuideRepository:
             sms_name = station.id.removeprefix("sms:").strip()
             if not sms_name:
                 raise ValueError(f"Invalid SMS station id: {station.id}")
+            channel_id = SEZNAM_SPORT_CHANNELS.get(sms_name)
+            if channel_id is not None:
+                try:
+                    entries = self._load_seznam(channel_id, date)
+                except GuideException:
+                    entries = []
+                if entries:
+                    return entries
             return self._load_sms(sms_name, date)
         raise ValueError(f"Unsupported television station id: {station.id}")
 
@@ -1321,6 +1383,15 @@ class GuideRepository:
             self.data_source.get(url, JSON_ACCEPT), channel
         )
 
+    def _load_seznam(self, channel: int, date: GuideDate) -> list[GuideProgramEntry]:
+        midnight = GuideTime.datetime(date, hour=0)
+        start = int(midnight.timestamp())
+        end = int((midnight + timedelta(days=1)).timestamp())
+        url = f"{SEZNAM_SCHEDULE_BASE}/{channel}?timestamp_from={start}&timestamp_to={end}"
+        return parse_seznam_program(
+            self.data_source.get(url, JSON_ACCEPT), channel, start, end
+        )
+
     def _load_sms(self, station_name: str, date: GuideDate) -> list[GuideProgramEntry]:
         encoded = quote_plus(station_name, encoding="cp1250", errors="strict")
         url = f"{SMS_SCHEDULE_URL}?cas=0&den={date.iso()}&stanice={encoded}"
@@ -1359,6 +1430,18 @@ CT_CHANNELS = {
     "24": "ct24",
     "357": "ct5",
     "358": "ct6",
+}
+
+# Keep the existing sms: station IDs so saved selections survive the upgrade.
+SEZNAM_SPORT_CHANNELS = {
+    "Nova Sport 3": 625,
+    "Nova Sport 4": 631,
+    "Nova Sport 5": 774,
+    "Nova Sport 6": 780,
+    "Oneplay Sport 1": 888,
+    "Oneplay Sport 2": 894,
+    "Oneplay Sport 3": 900,
+    "Oneplay Sport 4": 906,
 }
 
 TELEVISION_FALLBACK: tuple[GuideStation, ...] = (
@@ -1526,6 +1609,7 @@ __all__ = [
     "parse_iso_millis",
     "parse_rozhlas_program",
     "parse_rozhlas_stations",
+    "parse_seznam_program",
     "parse_sms_program",
     "stable_id",
 ]

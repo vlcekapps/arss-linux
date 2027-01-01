@@ -1,0 +1,26 @@
+{
+  "_links": {"tv:channel": {"href": "/channel/631"}},
+  "_embedded": {
+    "tv:programme": [
+      {"id": 1, "name": "Yesterday", "time_from": 1798754400, "time_to": 1798758000},
+      {"id": 2, "name": "Overnight", "time_from": 1798754400, "time_to": 1798761600},
+      {
+        "id": 167670072,
+        "slug": "tv-program-nova-sport-4-burnley-fc-sheffield-united",
+        "name": "Burnley FC - Sheffield United",
+        "short_description": "Přímý přenos z Anglie.",
+        "time_from": 1798824300,
+        "time_to": 1798832700
+      },
+      {"id": 3, "name": "Bad time", "time_from": 1798832700, "time_to": 1798832600},
+      {"id": 6, "name": "Invalid end", "time_from": 1798832700, "time_to": 9999999999999999},
+      {"id": 4, "name": "Tomorrow", "time_from": 1798844400, "time_to": 1798848000}
+    ],
+    "tv:next_programme": {
+      "id": 5,
+      "name": "Late match",
+      "time_from": 1798840800,
+      "time_to": 1798848000
+    }
+  }
+}
