@@ -128,6 +128,45 @@ class GuideParserTests(unittest.TestCase):
         self.assertEqual(instant("2026-07-22T23:00:00+00:00"), schedules["ct1"][2].start_millis)
         self.assertEqual("Večerníček", schedules["ct5"][0].title)
 
+    def test_ct_web_current_programmes_stay_on_their_own_channels(self) -> None:
+        schedules = parse_ct_web_program(
+            fixture("ct_web_current.html"), GuideDate(2027, 1, 1)
+        )
+        self.assertEqual(
+            [
+                "O štěstí a kráse",
+                "Princezna ze mlejna 2",
+                "O zakletém králi a odvážném Martinovi",
+            ],
+            [entry.title for entry in schedules["ct1"]],
+        )
+        before, film, after = schedules["ct1"]
+        self.assertEqual("Pohádka před filmem.", before.description)
+        self.assertEqual(instant("2027-01-01T14:15:00+01:00"), film.start_millis)
+        self.assertEqual(instant("2027-01-01T16:07:00+01:00"), film.end_millis)
+        self.assertEqual(instant("2027-01-01T16:10:00+01:00"), after.start_millis)
+        self.assertEqual("Česká filmová pohádka.", film.description)
+        self.assertTrue(film.audio_description)
+        previous, current = schedules["ct2"]
+        self.assertEqual("Dokument", current.title)
+        self.assertEqual(instant("2027-01-01T14:45:00+01:00"), current.start_millis)
+        self.assertEqual(instant("2027-01-01T15:12:00+01:00"), current.end_millis)
+        # The previous programme's advertised duration runs two minutes over.
+        self.assertEqual(current.start_millis, previous.end_millis)
+
+    def test_ct_web_current_time_range_crosses_midnight(self) -> None:
+        html = b"""
+        <ul class="programmeBlock programmeBlockChannel24">
+          <li class="programme">
+            <span class="currentlyRunningTime">23:55 &ndash; 00:20</span>
+            <a class="progTitle">News</a>
+          </li>
+        </ul>
+        """
+        entries = parse_ct_web_program(html, GuideDate(2026, 12, 31))["ct24"]
+        self.assertEqual(1, len(entries))
+        self.assertEqual(instant("2027-01-01T00:20:00+01:00"), entries[0].end_millis)
+
 
 class GuideRepositoryTests(unittest.TestCase):
     def setUp(self) -> None:

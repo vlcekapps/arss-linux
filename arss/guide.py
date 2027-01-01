@@ -893,7 +893,7 @@ _CT_CHANNEL_ALIASES: dict[str, frozenset[str]] = {
     "ct5": frozenset({"ChannelD", "programmeBlockChannelD"}),
     "ct6": frozenset({"ChannelArt", "programmeBlockChannelArt"}),
 }
-_CT_TAG_START = re.compile(r"<(?:div|section)\b([^>]*)>", re.IGNORECASE | re.DOTALL)
+_CT_TAG_START = re.compile(r"<(?:div|section|ul)\b([^>]*)>", re.IGNORECASE | re.DOTALL)
 _CT_LIST_ITEM = re.compile(r"<li\b([^>]*)>(.*?)</li\s*>", re.IGNORECASE | re.DOTALL)
 _CT_ANCHOR = re.compile(r"<a\b([^>]*)>(.*?)</a\s*>", re.IGNORECASE | re.DOTALL)
 _CT_HEADING5 = re.compile(r"<h5\b[^>]*>(.*?)</h5\s*>", re.IGNORECASE | re.DOTALL)
@@ -955,8 +955,20 @@ def _parse_ct_web_channel(
     previous_minutes = -1
     day_offset = 0
     for item in items:
+        # ČT moves programmes on air into a separate <ul> per channel and
+        # replaces the usual start time with a range, e.g. 14:15 – 16:07.
         time_element = _element_by_class(item, "span", "progTime")
-        clock = parse_clock(clean_html(time_element.body if time_element else None))
+        end_clock = None
+        if time_element is not None:
+            clock = parse_clock(clean_html(time_element.body))
+        else:
+            running = _element_by_class(item, "span", "currentlyRunningTime")
+            if running is None:
+                continue
+            times = re.split(r"[–—-]", clean_html(running.body), maxsplit=1)
+            clock = parse_clock(times[0])
+            if len(times) == 2:
+                end_clock = parse_clock(times[1])
         if clock is None:
             continue
         minutes = clock[0] * 60 + clock[1]
@@ -984,21 +996,29 @@ def _parse_ct_web_channel(
             _html_attribute(title_element.attributes, "href"),
             "https://www.ceskatelevize.cz/",
         )
-        duration_element = _element_by_class(item, "span", "stopaz")
-        duration = _parse_ct_web_duration(
-            clean_html(duration_element.body if duration_element else None)
-        )
+        end = None
+        if end_clock is not None:
+            end = local_millis(
+                date, *end_clock, day_offset=day_offset + (end_clock < clock)
+            )
+        if end is None or end <= start:
+            duration_element = _element_by_class(item, "span", "stopaz")
+            duration = _parse_ct_web_duration(
+                clean_html(duration_element.body if duration_element else None)
+            )
+            end = start + duration if duration is not None else None
         audio_description = any(
             _html_attribute(marker.group(1), "title") == "Zvukový popis"
             and clean_html(marker.group(2)) == "AD"
             for marker in _CT_SPAN.finditer(item)
         )
-        paragraph = _CT_PARAGRAPH.search(item)
+        # The sidebar before the title also uses a paragraph for time and artwork.
+        paragraph = _CT_PARAGRAPH.search(item, title_element.end)
         entries.append(
             GuideProgramEntry(
                 id=stable_id(f"ct-web:{channel}", start, title, program_url),
                 start_millis=start,
-                end_millis=start + duration if duration is not None else None,
+                end_millis=end,
                 title=title,
                 description=clean_html(paragraph.group(1) if paragraph else None),
                 audio_description=audio_description,
@@ -1011,6 +1031,15 @@ def _parse_ct_web_channel(
     for entry in entries:
         key = (entry.start_millis, entry.title, entry.program_url)
         if key not in known:
+            # ČT's rounded durations sometimes overlap the next slot. Only
+            # the newly started programme should be marked as airing.
+            if unique:
+                previous = unique[-1]
+                if (
+                    previous.end_millis is not None
+                    and previous.start_millis < entry.start_millis < previous.end_millis
+                ):
+                    unique[-1] = replace(previous, end_millis=entry.start_millis)
             known.add(key)
             unique.append(entry)
     return infer_missing_ends(unique)
