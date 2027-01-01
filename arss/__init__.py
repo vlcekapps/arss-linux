@@ -8,4 +8,4 @@ __all__ = [
     "ParsedFeed",
 ]
 
-__version__ = "1.6.15"
+__version__ = "1.6.16"
