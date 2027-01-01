@@ -16,7 +16,10 @@ automatických kontrol v `$XDG_STATE_HOME/arss`.
 
 Program stanic Nova Sport 3 až 6 a Oneplay Sport 1 až 4 načítá ARSS
 ze služby TV Seznam. Pokud služba nevrátí použitelný program, ARSS
-zkusí původní zdroj SMS.cz. Uložený výběr stanice zůstává zachovaný.
+zkusí původní zdroj SMS.cz. Volba stanice se ukládá zvlášť pro televizi
+a rozhlas. Když smažete vyhledávací dotaz bez potvrzení jiné stanice,
+vrátíte se na poslední zvolenou stanici. Rádio Melody a Rádio ROCK
+najdete i podle původních názvů Jemne Melodie a Rádio Anténa Rock.
 
 Zvukovou signalizaci oznámení vybírá GNOME podle systémového nastavení. ARSS
 nepřibaluje ani samostatně nepřehrává vlastní zvuky oznámení.
@@ -129,8 +132,8 @@ s `.fc45.`. V adresáři se staženým balíčkem nejprve porovnejte jeho
 SHA-256 s údajem od autora. Například pro Fedoru 45 použijte
 
 ```bash
-sha256sum arss-1.8.1-1.fc45.noarch.rpm
-sudo dnf install ./arss-1.8.1-1.fc45.noarch.rpm
+sha256sum arss-1.8.2-1.fc45.noarch.rpm
+sudo dnf install ./arss-1.8.2-1.fc45.noarch.rpm
 ```
 
 Místně sestavené balíčky ARSS jsou bez podpisu. Na Fedoře 45 příkaz
@@ -179,7 +182,7 @@ ARSS_RPM_RELEASE=3 ./tools/build-rpm.sh
 ```
 
 Jiné umístění výsledků lze pro oba skripty zvolit pomocí `ARSS_RPM_OUTPUT`.
-Výchozí `SOURCE_DATE_EPOCH` odpovídá datu vydání 1.8.1. Při změně verze
+Výchozí `SOURCE_DATE_EPOCH` odpovídá datu vydání 1.8.2. Při změně verze
 jej aktualizujte spolu s datem vydání. Normalizovaný zdrojový archiv lze
 porovnat mezi sestaveními. Výsledná RPM mají vlastní kontrolní součty.
 
@@ -191,8 +194,13 @@ python3 -m unittest discover -s tests -v
 ```
 
 Současná automatická sada je deterministická a nepřistupuje k síti. Samostatné
-živé testy veřejných endpointů zatím v repozitáři nejsou; případné budoucí testy
-musí být výslovně zapnuté pomocí `ARSS_RUN_LIVE_TESTS=1`. V grafické uživatelské
+živé testy prvotních feedů a podcastových katalogů lze spustit pouze výslovně:
+
+```bash
+ARSS_RUN_LIVE_TESTS=1 python3 -m unittest discover -s live_tests -v
+```
+
+Tyto testy nejsou součástí běžné sady ani RPM `%check`. V grafické uživatelské
 relaci lze navíc spustit `python3 tools/gui_smoke.py` a
 `python3 tools/large_text_smoke.py` (22 pt, angličtina i čeština, šířka 320 px)
 a `python3 tools/accessibility_smoke.py`. Před vydáním je nutné celé rozhraní

@@ -476,8 +476,8 @@ class SmokeApplication(Adw.Application):
             assert "Programme description" in details.get_text()
             player_window._render(PlaybackState(PlaybackPhase.READY, 0, 0))
             assert not player_window.scale.get_sensitive()
-            assert not player_window.seek_back.get_sensitive()
-            assert not player_window.seek_forward.get_sensitive()
+            assert player_window.seek_back.get_sensitive()
+            assert player_window.seek_forward.get_sensitive()
             assert player_window.play.get_sensitive()
             player_window._render(PlaybackState(PlaybackPhase.READY, 0, 60_000))
             assert player_window.scale.get_sensitive()
@@ -529,6 +529,17 @@ class SmokeApplication(Adw.Application):
             assert guide.stations[selected].id == "tv.nova-sport-6"
             assert guide.station_search.get_sensitive()
             guide.station_search.grab_focus()
+            # A temporary match must not replace the user's saved station.
+            guide.station_search.set_text("prima")
+            guide._station_search_changed()
+            assert [station.id for station in guide.stations] == ["tv.prima"]
+            assert (
+                self.main_window.state.get("guide_television_station_id")
+                == "tv.nova-sport-6"
+            )
+            guide.station_search.set_text("")
+            guide._station_search_changed()
+            assert guide.stations[guide.station.get_selected()].id == "tv.nova-sport-6"
             guide.station_search.set_text("sest")
             GLib.timeout_add(150, self.finish_station_search)
         except BaseException:
@@ -565,6 +576,9 @@ class SmokeApplication(Adw.Application):
             opened.close()
 
             items_window = self.windows[2]
+            for window in self.windows:
+                if window is not items_window:
+                    window.set_visible(False)
             items_window.present()
             self._items_navigation_waits = 0
             GLib.timeout_add(25, self.wait_for_items_navigation)
@@ -586,6 +600,9 @@ class SmokeApplication(Adw.Application):
                 and row.get_width() > 0
                 and row.get_height() > 0
                 for row in rows
+            ) and (
+                items_window.is_active()
+                and self.get_active_window() is items_window
             ):
                 assert rows[0] is not None
                 rows[0].grab_focus()

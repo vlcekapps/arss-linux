@@ -38,6 +38,11 @@ SUPPORTED_GUIDE_MEDIA: Final = frozenset(
 )
 DEFAULT_TELEVISION_STATION_ID: Final = "tv.ct1"
 DEFAULT_RADIO_STATION_ID: Final = "radio.radiozurnal"
+# The SMS provider uses a station's name as its identifier.
+RENAMED_RADIO_STATIONS: Final = {
+    "sms:Jemne Melodie": "sms:Rádio Melody",
+    "sms:Rádio Anténa Rock": "sms:Rádio ROCK",
+}
 
 CHECK_MANUALLY: Final = 0
 SUPPORTED_CHECK_INTERVAL_MINUTES: Final = (
@@ -196,6 +201,9 @@ class JsonPreferences:
                     _validate_preference(key, merged[key])
                 except PreferencesError:
                     merged[key] = fallback
+            radio = merged["guide_radio_station_id"]
+            if isinstance(radio, str):
+                merged["guide_radio_station_id"] = RENAMED_RADIO_STATIONS.get(radio, radio)
             for key in OBSOLETE_PREFERENCE_KEYS:
                 merged.pop(key, None)
             return merged

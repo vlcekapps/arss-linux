@@ -1,6 +1,6 @@
 project(
   'arss-linux',
-  version: '1.8.1',
+  version: '1.8.2',
   meson_version: '>=1.2.0',
 )
 
@@ -87,6 +87,7 @@ python.install_sources(
     'arss/search.py',
     'arss/storage.py',
     'arss/ui.py',
+    'arss/user_errors.py',
   ],
   subdir: 'arss',
 )

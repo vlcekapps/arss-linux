@@ -1,7 +1,7 @@
 %{!?arss_release:%global arss_release 1}
 
 Name:           arss
-Version:        1.8.1
+Version:        1.8.2
 Release:        %{arss_release}%{?dist}
 Summary:        Accessible GTK 4 feed, podcast, and programme reader
 
@@ -79,8 +79,14 @@ systemd-analyze verify redhat-linux-build/arss-monitor@.service data/arss-monito
 %doc %{_datadir}/doc/arss-linux/desktop-integration.md
 
 %changelog
+* Fri Jan 01 2027 Codex <codex@localhost> - 1.8.2-1
+- Combine accessible All views and shared listings with the import and playback fixes
+
 * Fri Jan 01 2027 Codex <codex@localhost> - 1.8.1-1
 - Keep keyboard navigation and current programme listings in shared views
+
+* Fri Jan 01 2027 Codex <codex@localhost> - 1.6.19-1
+- Refresh station sources, preserve OPML titles and improve playback controls
 
 * Fri Jan 01 2027 Codex <codex@localhost> - 1.6.18-2
 - Build for Fedora 44 and 45 with each release's system Python
@@ -106,6 +112,22 @@ systemd-analyze verify redhat-linux-build/arss-monitor@.service data/arss-monito
 - Consume the verified cross-platform ARSS Contract without a Git submodule
 - Use stable station IDs and migrate legacy provider-specific preferences
 - Expand the offline television and radio catalogue with golden parity tests
+
+* Wed Aug 12 2026 Pavel Vlček <pavel@example.invalid> - 1.6.14-2
+- Rebuild the package for Fedora 45 and the Python 3.15 ABI
+- Verify the current GTK, libadwaita and GStreamer prerelease stack
+- Isolate the X11 AT-SPI harness from a Fedora 45 nightly IBus recursion
+
+* Tue Aug 11 2026 Pavel Vlček <pavel@example.invalid> - 1.6.14-1
+- Complete the audited Android feature parity across OPML, playback and guide state
+- Restore Oneplay Sport MD1 through MD10 and correct podcast notification context
+- Fully localize recoverable errors and every background-check interval label
+- Extend accessible pointer targets to all interactive GTK control families
+
+* Tue Aug 11 2026 Pavel Vlček <pavel@example.invalid> - 1.6.13-1
+- Refresh the full television and radio station catalogs
+- Remove obsolete entries and preserve display-name/provider-ID pairings
+- Add television provider fallback routing and exact catalog regression tests
 
 * Tue Aug 11 2026 Pavel Vlček <pavel@example.invalid> - 1.6.12-2
 - Keep LICENSE canonical so repository hosts detect GNU GPL version 3

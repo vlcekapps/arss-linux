@@ -187,10 +187,42 @@ def guide_contract() -> ContractBundle:
     return load_embedded_contract()
 
 
+# SMS.cz uses newer names than the shared v1.0.1 catalog. Keep the verified
+# provider metadata intact and translate only saved IDs and outgoing requests.
+_RENAMED_RADIOS = {
+    "Jemne Melodie": "Rádio Melody",
+    "Rádio Anténa Rock": "Rádio ROCK",
+}
+_SMS_REQUEST_NAMES = {
+    "ČT4 Sport": "ČT sport",
+    "Prima Plus": "Prima SK",
+    "Prima Sport": "Prima sport",
+    "Krimi Barrandov": "Barrandov Krimi",
+    "Kino Barrandov": "Barrandov Kino",
+    "AnimalPlanet": "Animal Planet",
+    "STV1": "Jednotka",
+    "STV2": "Dvojka",
+    "CNN": "CNN International",
+    "Filmbox": "Filmbox+ one",
+    "Filmbox Stars": "Filmbox+ hits",
+    "National Geographic": "National Geographic HD",
+    "TV5monde": "TV5MONDE",
+    "Viasat Explorer": "Viasat Explore",
+    **_RENAMED_RADIOS,
+}
+_SMS_LEGACY_IDS = {
+    f"sms:{current}": f"sms:{old}" for old, current in _SMS_REQUEST_NAMES.items()
+}
+
+
 def canonical_station_id(station_id: str) -> str:
     """Migrate a provider-specific station ID to its stable contract ID."""
 
-    return guide_contract().resolve_station_id(station_id)
+    contract = guide_contract()
+    resolved = contract.resolve_station_id(station_id)
+    if resolved == station_id and station_id in _SMS_LEGACY_IDS:
+        return contract.resolve_station_id(_SMS_LEGACY_IDS[station_id])
+    return resolved
 
 
 def station_has_provider(station: GuideStation | Any, provider: str) -> bool:
@@ -204,17 +236,21 @@ def station_has_provider(station: GuideStation | Any, provider: str) -> bool:
 
 
 def _contract_station(station_id: str) -> ContractStation | None:
-    contract = guide_contract()
-    return contract.station_by_id.get(contract.resolve_station_id(station_id))
+    return guide_contract().station_by_id.get(canonical_station_id(station_id))
 
 
 def _guide_station(station: ContractStation) -> GuideStation:
+    name = station.display_name
+    aliases = station.aliases
+    if station.medium == "radio" and name in _RENAMED_RADIOS:
+        aliases = (*aliases, name)
+        name = _RENAMED_RADIOS[name]
     return GuideStation(
         id=station.id,
-        name=station.display_name,
+        name=name,
         medium=GuideMedium(station.medium),
         providers=station.providers,
-        aliases=station.aliases,
+        aliases=aliases,
     )
 
 
@@ -230,13 +266,7 @@ def _canonical_live_station(station: GuideStation) -> GuideStation:
     contract_station = _contract_station(station.id)
     if contract_station is None:
         return station
-    return GuideStation(
-        id=contract_station.id,
-        name=contract_station.display_name,
-        medium=station.medium,
-        providers=contract_station.providers,
-        aliases=contract_station.aliases,
-    )
+    return _guide_station(contract_station)
 
 
 def _normalized_station_text(value: str) -> str:
@@ -1403,7 +1433,9 @@ class GuideRepository:
         sms = providers.get("sms")
         if sms is not None:
             try:
-                return self._load_seznam_then_sms(sms["name"], date)
+                entries = self._load_seznam_then_sms(sms["name"], date)
+                if entries:
+                    return entries
             except GuideException as exception:
                 last_failure = exception
         if last_failure is not None:
@@ -1429,23 +1461,9 @@ class GuideRepository:
             r"[a-z0-9-]+", station_id
         ):
             raise ValueError(f"Unsupported radio station id: {station.id}")
-        primary_failure: GuideException | None = None
-        try:
-            official = parse_rozhlas_program(
-                self.data_source.get(self._rozhlas_url(station_id, date), JSON_ACCEPT),
-                station_id,
-            )
-            if official:
-                return official
-        except GuideException as exception:
-            primary_failure = exception
-        sms_name = station.name
-        try:
-            return self._load_sms(sms_name, date)
-        except GuideException as fallback_failure:
-            if primary_failure is not None:
-                raise fallback_failure from primary_failure
-            raise
+        return self._load_contract_radio(
+            {"rozhlas": {"id": station_id}, "sms": {"name": station.name}}, date
+        )
 
     def _load_contract_radio(
         self,
@@ -1471,7 +1489,9 @@ class GuideRepository:
         sms = providers.get("sms")
         if sms is not None:
             try:
-                return self._load_sms(sms["name"], date)
+                entries = self._load_sms(sms["name"], date)
+                if entries:
+                    return entries
             except GuideException as fallback_failure:
                 if primary_failure is not None:
                     raise fallback_failure from primary_failure
@@ -1567,6 +1587,7 @@ class GuideRepository:
         )
 
     def _load_sms(self, station_name: str, date: GuideDate) -> list[GuideProgramEntry]:
+        station_name = _SMS_REQUEST_NAMES.get(station_name, station_name)
         encoded = quote_plus(station_name, encoding="cp1250", errors="strict")
         url = f"{SMS_SCHEDULE_URL}?cas=0&den={date.iso()}&stanice={encoded}"
         return parse_sms_program(

@@ -111,6 +111,23 @@ class PackagingContractTest(unittest.TestCase):
         self.assertIn("data/contract/LICENSE", spec)
         self.assertIn("data/contract/THIRD_PARTY_NOTICES.md", spec)
 
+    def test_only_spec_sets_the_default_rpm_release(self) -> None:
+        spec = (ROOT / "packaging" / "arss.spec").read_text(encoding="utf-8")
+        self.assertRegex(spec, r"%global arss_release [1-9][0-9]*")
+        for script in ("build-rpm.sh", "check-fedora-rpms.sh"):
+            text = (ROOT / "tools" / script).read_text(encoding="utf-8")
+            self.assertNotRegex(text, r"ARSS_RPM_RELEASE:-[0-9]")
+            self.assertIn('--define "arss_release ', text)
+
+    def test_meson_installs_every_runtime_python_module(self) -> None:
+        meson = (ROOT / "meson.build").read_text(encoding="utf-8")
+        installed = set(re.findall(r"'(arss/[^']+\.py)'", meson))
+        expected = {
+            path.relative_to(ROOT).as_posix()
+            for path in (ROOT / "arss").glob("*.py")
+        }
+        self.assertEqual(expected, installed)
+
     def test_release_versions_match(self) -> None:
         meson = (ROOT / "meson.build").read_text(encoding="utf-8")
         pyproject = (ROOT / "pyproject.toml").read_text(encoding="utf-8")
