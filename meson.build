@@ -1,6 +1,6 @@
 project(
   'arss-linux',
-  version: '1.6.17',
+  version: '1.6.18',
   meson_version: '>=1.2.0',
 )
 

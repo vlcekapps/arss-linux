@@ -1,17 +1,18 @@
 diff --git a/WHATS-NEW.txt b/WHATS-NEW.txt
-index b88d7e5..cf2369e 100644
+index b88d7e5..0125112 100644
 --- a/WHATS-NEW.txt
 +++ b/WHATS-NEW.txt
-@@ -10,6 +10,12 @@ says.
+@@ -10,6 +10,13 @@ says.
  January 1, 2027
  ---------------
 
 +- ARSS reads RSS and Atom feeds, plays podcasts and lists Czech TV and
 +  radio programmes, including Nova Sport 3 to 6 and Oneplay Sport 1 to 4.
-+  In the list of articles or episodes, press Backspace
-+  to return to the same subscription. Press it again to focus the RSS or
-+  Podcasts tab. Add or remove ARSS in Sona Manager under Get Software,
-+  or use "sona add arss" and "sona remove arss".
++  Use the arrow keys to move through a list even when the mouse pointer
++  is over it. Press Enter to open the item. From articles or episodes,
++  press Backspace to return to the same subscription. Press it again to
++  focus the RSS or Podcasts tab. Add or remove ARSS in Sona Manager under
++  Get Software, or use "sona add arss" and "sona remove arss".
  - Klango, the audio portal and social network for blind people, can now be
    added in Sona Manager (Get Software), or with sona add klango. It is
    Klango 4 for Linux, a beta version, so Wine is not needed. The first
@@ -151,7 +152,7 @@ index 0000000..7c1c7e5
 +  };
 +}
 diff --git a/team-software/catalog.json b/team-software/catalog.json
-index a09149f..1a2929b 100644
+index a09149f..b2dfec4 100644
 --- a/team-software/catalog.json
 +++ b/team-software/catalog.json
 @@ -150,5 +150,17 @@
@@ -163,10 +164,10 @@ index a09149f..1a2929b 100644
 +    "name": "ARSS",
 +    "about": "a reader for RSS and Atom feeds with a podcast player and a Czech TV and radio guide",
 +    "by": "Pavel Vlček",
-+    "version": "1.6.17",
++    "version": "1.6.18",
 +    "repo": "vlcekapps/arss-linux",
-+    "rev": "307daf7ec0177394b65c4c4b5ca86ee187a7060a",
-+    "hash": "sha256-taxKvUTfZijPu+Jm3AOBY29Ig5pk/lLVZ27D0kWzPVM=",
++    "rev": "c23008e0b3b8af64d224ed5c129cdb765913a299",
++    "hash": "sha256-bLu6aqz2lKl2WD8QHNTvjhPAy2IwlvS2AN//ePLPg5U=",
 +    "commands": [
 +      "arss"
 +    ]

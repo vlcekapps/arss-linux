@@ -129,7 +129,7 @@ ARSS_RPM_RELEASE=3 ./tools/build-rpm.sh
 
 Jiné umístění výsledků lze zvolit pomocí `ARSS_RPM_OUTPUT`. Pro opakovatelný
 obsah zdrojového archivu je výchozí `SOURCE_DATE_EPOCH` pevně svázán s
-vydáním 1.6.17; při nové verzi je nutné aktualizovat jej spolu s datem
+vydáním 1.6.18; při nové verzi je nutné aktualizovat jej spolu s datem
 vydání. Samotné RPM kontejnery nemusejí mít mezi dvěma buildy shodný SHA-256,
 protože RPM 6 ukládá do SRPM expandovanou dočasnou cestu; normalizovaný
 zdrojový archiv a instalovaný payload jsou však shodné.
@@ -160,6 +160,9 @@ obsahových seznamů proto navíc vychází z oficiální dokumentace
 [`Gtk.ListView`](https://docs.gtk.org/gtk4/class.ListView.html) a
 [`Gtk.ListTabBehavior`](https://docs.gtk.org/gtk4/enum.ListTabBehavior.html).
 Šipky mění položku, Enter ji aktivuje a Tab projde jen jejími vedlejšími akcemi.
+Při posouvání seznamu zůstává fokus na položce, na kterou jste došli
+klávesnicí. Ukazatel myši může zůstat nad seznamem. Jedním kliknutím
+stále otevřete položku pod ukazatelem.
 V seznamu článků nebo epizod vás `Backspace` vrátí na původní RSS kanál
 nebo podcast. Další stisk přesune fokus na kartu RSS nebo Podcasty.
 Podržení klávesy provede jen jeden krok. V poli filtru zůstává

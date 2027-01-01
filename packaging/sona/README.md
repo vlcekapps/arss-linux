@@ -1,10 +1,11 @@
-# ARSS 1.6.17 pro Sonu
+# ARSS 1.6.18 pro Sonu
 
-Tato větev obsahuje opravy programu ČT, Nova Sport a Oneplay Sport,
-ovládání klávesou Backspace v RSS a podcastech a návrh balíčku pro Sonu.
+Verze 1.6.18 opravuje pohyb šipkami v seznamech. Obsahuje i předchozí
+opravy programu ČT, Nova Sport a Oneplay Sport a ovládání klávesou
+Backspace v RSS a podcastech.
 Soubor `arss-sona.patch` přidává do zdrojových souborů Sony položku
 katalogu, postup sestavení a zprávu o nové aplikaci. Katalog odkazuje
-na revizi ARSS `307daf7ec0177394b65c4c4b5ca86ee187a7060a`.
+na revizi ARSS `c23008e0b3b8af64d224ed5c129cdb765913a299`.
 
 ## Instalace do vlastního účtu
 
@@ -26,6 +27,14 @@ nix profile add .#lib.teamPrograms.arss
 Složku `arss-sona` ponechte na místě pro další aktualizace.
 Program spusťte příkazem `arss`. Pro odebrání z účtu použijte
 `nix profile remove arss`. Vaše odběry a nastavení zůstanou uložené.
+
+## Pohyb v seznamu
+
+Šipkami nahoru a dolů přejdete na sousední položku. Můžete je i podržet.
+Ukazatel myši může zůstat nad seznamem. Po uvolnění šipky má odečítač
+přečíst název položky, na které jste zastavili. Enter ji otevře.
+V seznamu článků přejdete Tabem na tlačítko Informace k danému článku.
+Shift+Tab vás vrátí na jeho název.
 
 ## Návrat v RSS a podcastech
 
