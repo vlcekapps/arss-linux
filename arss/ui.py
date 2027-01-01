@@ -12,6 +12,8 @@ from concurrent.futures import Future
 from dataclasses import dataclass
 from datetime import date as Date
 import locale as system_locale
+from pathlib import Path
+import threading
 import time
 from typing import Any, Protocol, TypeVar
 from urllib.parse import urlsplit
@@ -23,11 +25,23 @@ gi.require_version("Adw", "1")
 from gi.repository import Adw, Gdk, Gio, GLib, GObject, Gtk, Pango  # noqa: E402
 
 from . import __version__
+from .aggregate import (
+    AggregateResult,
+    SORT_VALUES,
+    SourcedArticle,
+    load_all,
+    offers_all,
+    order_all,
+    sort_preference_key,
+)
 from .directory import podcast_search_locale, search_text_matches
 from .guide import (
     GuideMedium,
+    canonical_station_id,
     guide_date_at as guide_date_for_instant,
     order_guide_stations,
+    station_has_provider,
+    station_matches_search,
 )
 from .gtk_helpers import (
     AccessibleMenuPopover,
@@ -59,7 +73,17 @@ from .gtk_helpers import (
 from .i18n import Translator
 from .mpris import MprisService
 from .models import FeedArticle, FeedSubscription, ParsedFeed
-from .opml import merge_subscriptions, read_opml, write_opml
+from .opml import (
+    accept_podcast_import,
+    merge_subscriptions,
+    read_opml,
+    write_opml,
+)
+from .user_errors import (
+    directory_error_message,
+    feed_error_message,
+    opml_error_message,
+)
 
 
 T = TypeVar("T")
@@ -253,8 +277,8 @@ def open_uri(parent: Gtk.Window, uri: str, translator: Translator) -> None:
         return
     try:
         Gio.AppInfo.launch_default_for_uri(uri, None)
-    except GLib.Error as error:
-        alert(parent, translator("error"), str(error))
+    except GLib.Error:
+        alert(parent, translator("error"), translator("open_link_error"))
 
 
 class MainWindow(Adw.ApplicationWindow):
@@ -627,19 +651,31 @@ class SubscriptionPage(Gtk.Box):
         clear_list(self.list_box)
         if self.store_error is not None:
             self.list_scroll.set_visible(False)
-            self.empty.set_status(
-                self.window.t("store_unavailable", detail=str(self.store_error))
-            )
+            self.empty.set_status(self.window.t("store_unavailable"))
             return
         visible = self._visible_items()
+        show_all = self._shows_all()
         default_url = self.window.state.get("default_feed_url") if self.kind == "rss" else None
         empty_key = "empty_rss" if self.kind == "rss" else "empty_podcasts"
-        self.list_scroll.set_visible(bool(visible))
-        self.empty.set_status(self.window.t(empty_key) if not visible else "", announce=not visible)
+        self.list_scroll.set_visible(bool(visible) or show_all)
+        self.empty.set_status(self.window.t(empty_key) if not visible and not show_all else "", announce=not visible and not show_all)
+        if show_all:
+            append_list_item(
+                self.list_box,
+                PresentationLabel(label=self.window.t("all_feeds"), xalign=0, wrap=True),
+                label=self.window.t("all_feeds"),
+                description=self.window.t("all_feeds_hint"),
+                callback=self._open_all,
+            )
         for index, subscription in enumerate(visible):
             self._row(subscription, default_url)
             if focus_url == subscription.url:
-                focus_list_item_later(self.list_box, index)
+                focus_list_item_later(self.list_box, index + int(show_all))
+
+    def _shows_all(self) -> bool:
+        return offers_all(len(self.items)) and search_text_matches(
+            self.filter_entry.get_text(), self.window.t("all_feeds")
+        )
 
     def _visible_items(
         self,
@@ -721,8 +757,19 @@ class SubscriptionPage(Gtk.Box):
     def _items_closed(self, _items: Gtk.Window, url: str) -> bool:
         for index, subscription in enumerate(self._visible_items()):
             if subscription.url == url:
-                focus_list_item_later(self.list_box, index)
+                focus_list_item_later(self.list_box, index + int(self._shows_all()))
                 break
+        return False
+
+    def _open_all(self) -> None:
+        # No fake subscription/URL: All never reaches OPML or monitoring.
+        child = ItemsWindow(self.window, self.kind, None)
+        child.connect("close-request", self._all_closed)
+        child.present()
+
+    def _all_closed(self, *_args: object) -> bool:
+        if self._shows_all():
+            focus_list_item_later(self.list_box, 0)
         return False
 
     def _open_default(self, _button: Gtk.Button) -> None:
@@ -788,7 +835,7 @@ class SubscriptionPage(Gtk.Box):
             alert(
                 self.window,
                 self.window.t("error"),
-                self.window.t("store_unavailable", detail=str(self.store_error)),
+                self.window.t("store_unavailable"),
             )
             return False
         if any(item.url == subscription.url for item in self.items):
@@ -837,13 +884,9 @@ class SubscriptionPage(Gtk.Box):
                         parsed = self.window.services.fetch_feed(candidate.url)
                     except Exception:
                         continue
-                    if any(article.media_url for article in parsed.articles):
-                        playable.append(
-                            FeedSubscription(
-                                parsed.title.strip() or candidate.title,
-                                candidate.url,
-                            )
-                        )
+                    accepted = accept_podcast_import(candidate, parsed)
+                    if accepted is not None:
+                        playable.append(accepted)
                 return OpmlImportResult(
                     tuple(playable),
                     skipped_podcasts=len(candidates) - len(playable),
@@ -878,7 +921,15 @@ class SubscriptionPage(Gtk.Box):
                     )
                 )
 
-            self.window.run_async(work, loaded, lambda error: alert(self.window, self.window.t("error"), str(error)))
+            def failed(error: BaseException) -> None:
+                detail = opml_error_message(self.window.t, error)
+                alert(
+                    self.window,
+                    self.window.t("error"),
+                    self.window.t("opml_import_error", detail=detail),
+                )
+
+            self.window.run_async(work, loaded, failed)
 
         dialog.open(self.window, None, chosen)
 
@@ -891,12 +942,33 @@ class SubscriptionPage(Gtk.Box):
                 file = source.save_finish(result)
             except GLib.Error:
                 return
-            payload = write_opml(self.items)
+            try:
+                payload = write_opml(self.items)
+            except Exception as error:
+                detail = opml_error_message(self.window.t, error)
+                alert(
+                    self.window,
+                    self.window.t("error"),
+                    self.window.t("opml_export_error", detail=detail),
+                )
+                return
 
             def work() -> None:
                 file.replace_contents(payload, None, False, Gio.FileCreateFlags.REPLACE_DESTINATION, None)
 
-            self.window.run_async(work, lambda _value: self.window.toast(self.window.t("opml_exported")), lambda error: alert(self.window, self.window.t("error"), str(error)))
+            def failed(error: BaseException) -> None:
+                detail = opml_error_message(self.window.t, error)
+                alert(
+                    self.window,
+                    self.window.t("error"),
+                    self.window.t("opml_export_error", detail=detail),
+                )
+
+            self.window.run_async(
+                work,
+                lambda _value: self.window.toast(self.window.t("opml_exported")),
+                failed,
+            )
 
         dialog.save(self.window, None, chosen)
 
@@ -952,7 +1024,9 @@ class AddSubscriptionWindow(FormWindow):
             self.entry.set_sensitive(True)
             button.set_sensitive(True)
             self.busy.stop()
-            self.status.set_status(self.parent_window.t("load_error", detail=str(error)))
+            self.status.set_status(
+                feed_error_message(self.parent_window.t, error)
+            )
 
         self.parent_window.run_async(lambda: self.parent_window.services.fetch_feed(url), loaded, failed)
 
@@ -992,14 +1066,20 @@ class RenameWindow(FormWindow):
 
 
 class ItemsWindow(FormWindow):
-    def __init__(self, parent: MainWindow, kind: str, subscription: FeedSubscription) -> None:
+    def __init__(self, parent: MainWindow, kind: str, subscription: FeedSubscription | None) -> None:
         title = parent.t("articles" if kind == "rss" else "episodes")
         super().__init__(parent, title, parent.t("back"), width=840, height=700)
         bind_backspace(self, self.close)
         self.parent_window = parent
         self.kind = kind
         self.subscription = subscription
-        self.title_label = heading(subscription.title)
+        self.source_title = subscription.title if subscription is not None else parent.t("all_feeds")
+        self._cancelled = threading.Event()
+        self._aggregate: AggregateResult | None = None
+        self._displayed: tuple[SourcedArticle, ...] = ()
+        self._focused_entry: SourcedArticle | None = None
+        self._sort_updating = False
+        self.title_label = heading(self.source_title)
         self.content.append(self.title_label)
         self.busy = BusyBlock()
         self.content.append(self.busy)
@@ -1009,7 +1089,22 @@ class ItemsWindow(FormWindow):
         scroll = scrolled_content(self.list_box)
         scroll.set_vexpand(True)
         self.content.append(scroll)
+        self.retry = wrapping_button(parent.t("retry"))
+        self.retry.connect("clicked", lambda _button: self.load())
+        self.retry.set_visible(False)
+        self.content.append(self.retry)
+        if subscription is None:
+            self.connect("notify::focus-widget", self._remember_entry)
+            self.sort = Gtk.DropDown(model=Gtk.StringList.new([
+                parent.t("sort_date"), parent.t("sort_source"),
+            ]))
+            stored = parent.state.get(sort_preference_key(kind), "date")
+            self.sort.set_selected(SORT_VALUES.index(stored) if stored in SORT_VALUES else 0)
+            self.sort.connect("notify::selected", self._sort_changed)
+            self.content.append(labelled(parent.t("all_sort_mnemonic"), self.sort))
+            self.content.append(description(parent.t("all_sort_help")))
         self.connect("map", self._start_once)
+        self.connect("close-request", self._closing)
         self._started = False
 
     def _start_once(self, *_args: object) -> None:
@@ -1022,6 +1117,23 @@ class ItemsWindow(FormWindow):
         self.busy.start(self.parent_window.t("loading"))
         self.status.set_status("")
         clear_list(self.list_box)
+        self.retry.set_visible(False)
+        if self.subscription is None:
+            self._aggregate = None
+            self._displayed = ()
+            self._focused_entry = None
+            try:
+                sources = tuple(self.parent_window.state.subscriptions(self.kind))
+            except Exception as error:
+                self._failed(error)
+                return
+            self.parent_window.run_async(
+                lambda: load_all(sources, self.parent_window.services.fetch_feed,
+                                 self.kind, cancelled=self._cancelled.is_set),
+                self._all_loaded,
+                self._failed,
+            )
+            return
         self.parent_window.run_async(
             lambda: self.parent_window.services.fetch_feed(self.subscription.url),
             self._loaded,
@@ -1029,9 +1141,9 @@ class ItemsWindow(FormWindow):
         )
 
     def _loaded(self, feed: ParsedFeed) -> None:
-        if self.get_application() is None:
-            # The user went back while the feed was loading.
+        if self._cancelled.is_set() or self.get_application() is None:
             return
+        assert self.subscription is not None
         self.busy.stop()
         record_manual_checkpoint(
             self.parent_window.services,
@@ -1060,21 +1172,102 @@ class ItemsWindow(FormWindow):
         focus_list_item_later(self.list_box, 0)
 
     def _failed(self, error: BaseException) -> None:
-        if self.get_application() is None:
+        if self._cancelled.is_set() or self.get_application() is None:
             return
         self.busy.stop()
-        self.status.set_status(self.parent_window.t("load_error", detail=str(error)))
-        retry = wrapping_button(self.parent_window.t("retry"))
-        retry.connect("clicked", lambda _button: (retry.set_visible(False), self.load()))
-        self.content.append(retry)
+        self.status.set_status(
+            feed_error_message(self.parent_window.t, error)
+        )
+        self.retry.set_visible(True)
 
-    def _append_item(self, item: FeedArticle, show_dates: bool) -> None:
+    def _all_loaded(self, result: AggregateResult) -> None:
+        if self._cancelled.is_set() or self.get_application() is None:
+            return
+        self.busy.stop()
+        self._aggregate = result
+        for source, feed in result.loaded:
+            record_manual_checkpoint(self.parent_window.services, self.kind, source.url, feed.articles)
+        self._render_all(initial_focus=True)
+
+    def _remember_entry(self, *_args: object) -> None:
+        # Remember the row even when focus moves to its Info button, then
+        # to the sort control. Gtk.NoSelection deliberately has no selection.
+        row = self.list_box.get_focus_child()
+        if row is None:
+            return
+        binding = self.list_box._arss_bindings.get(row.get_first_child())
+        if binding is not None and binding.get_position() < len(self._displayed):
+            self._focused_entry = self._displayed[binding.get_position()]
+
+    def _render_all(self, *, initial_focus: bool = False) -> None:
+        if self._aggregate is None:
+            return
+        result = self._aggregate
+        focused = self._focused_entry
+        self._displayed = order_all(
+            result.items,
+            str(self.parent_window.state.get(sort_preference_key(self.kind), "date")),
+            self.parent_window.t.language,
+        )
+        clear_list(self.list_box)
+        count_key = "articles_count" if self.kind == "rss" else "episodes_count"
+        title = self.parent_window.t(count_key, title=self.source_title, count=len(self._displayed))
+        self.title_label.set_text(title)
+        self.list_box.update_property([Gtk.AccessibleProperty.LABEL], [title])
+        for entry in self._displayed:
+            self._append_item(entry.article, True, source=entry.source)
+        status = ""
+        if result.failed:
+            status = self.parent_window.t(
+                "all_partial" if result.loaded else "all_failed",
+                loaded=len(result.loaded), failed=len(result.failed),
+                sources=", ".join(source.title for source in result.failed[:5]),
+            )
+        elif not self._displayed:
+            status = self.parent_window.t("empty_articles" if self.kind == "rss" else "empty_episodes")
+        self.status.set_status(status)
+        self.retry.set_visible(bool(result.failed))
+        if self._displayed:
+            position = next(
+                (i for i, entry in enumerate(self._displayed) if entry is focused), 0
+            )
+            if initial_focus:
+                focus_list_item_later(self.list_box, position)
+            else:
+                # Restore the list cursor without moving focus off the dropdown.
+                self.list_box.scroll_to(position, Gtk.ListScrollFlags.FOCUS, None)
+
+    def _sort_changed(self, dropdown: Gtk.DropDown, *_args: object) -> None:
+        if self._sort_updating:
+            return
+        key = sort_preference_key(self.kind)
+        try:
+            self.parent_window.state.set(key, SORT_VALUES[min(dropdown.get_selected(), 1)])
+        except Exception:
+            self._sort_updating = True
+            previous = self.parent_window.state.get(key, "date")
+            dropdown.set_selected(SORT_VALUES.index(previous) if previous in SORT_VALUES else 0)
+            self._sort_updating = False
+            alert(self, self.parent_window.t("error"), self.parent_window.t("save_error"))
+            return
+        # Keep the dropdown focused; reorder from memory without another fetch.
+        self._render_all()
+
+    def _closing(self, *_args: object) -> bool:
+        self._cancelled.set()
+        return False
+
+    def _append_item(self, item: FeedArticle, show_dates: bool, *, source: FeedSubscription | None = None) -> None:
         shown_title = feed_item_title(item, self.kind, self.parent_window.t)
+        shown_date = item.published_text if show_dates else None
+        if source is not None:
+            shown_date = item.published_text or self.parent_window.t("unknown_date")
         if self.kind == "podcast":
             details = [
                 value
                 for value in (
-                    item.published_text if show_dates else None,
+                    source.title if source is not None else None,
+                    shown_date,
                     item.duration_text,
                 )
                 if value
@@ -1084,7 +1277,7 @@ class ItemsWindow(FormWindow):
             hint = self.parent_window.t("episode_open_hint")
             callback = lambda: self.parent_window.open_player(
                 item,
-                self.subscription.title,
+                source.title if source is not None else self.source_title,
             )
         else:
             line = Adw.WrapBox(
@@ -1093,8 +1286,10 @@ class ItemsWindow(FormWindow):
                 wrap_policy=Adw.WrapPolicy.NATURAL,
             )
             line.set_focusable(False)
-            shown_date = item.published_text if show_dates else None
-            label = shown_title + (f"\n{shown_date}" if shown_date else "")
+            if source is not None:
+                label = f"{shown_title}\n{source.title} — {shown_date}"
+            else:
+                label = shown_title + (f"\n{shown_date}" if shown_date else "")
             content = PresentationLabel(
                 label=label,
                 xalign=0,
@@ -1205,7 +1400,10 @@ class DirectoryWindow(FormWindow):
             if request != self._search_request:
                 return
             self._set_busy(False)
-            self.status.set_status(str(error))
+            detail = directory_error_message(self.parent_window.t, error)
+            self.status.set_status(
+                self.parent_window.t("directory_error", detail=detail)
+            )
             focus_exact_later(self.query)
 
         def work() -> list[Any]:
@@ -1276,7 +1474,9 @@ class DirectoryWindow(FormWindow):
 
         def failed(error: BaseException) -> None:
             self._set_busy(False)
-            self.status.set_status(self.parent_window.t("load_error", detail=str(error)))
+            self.status.set_status(
+                feed_error_message(self.parent_window.t, error)
+            )
             focus_list_item_later(self.results, position)
 
         self.parent_window.run_async(lambda: self.parent_window.services.fetch_feed(entry.url), loaded, failed)
@@ -1381,8 +1581,8 @@ class PlayerWindow(FormWindow):
         media_url = episode.media_url or ""
         try:
             self.player.open(media_url)
-        except Exception as error:
-            self.status.set_status(parent.t("load_error", detail=str(error)))
+        except Exception:
+            self.status.set_status(parent.t("playback_error"))
 
     def _toggle(self, _button: Gtk.Button) -> None:
         self.player.toggle()
@@ -1454,15 +1654,12 @@ class PlayerWindow(FormWindow):
             "completed": "completed",
             "error": "playback_error",
         }.get(phase, "ready")
-        error_message = str(getattr(state, "error_message", "") or "").strip()
-        if phase == "error" and error_message:
-            status_text = self.parent_window.t(
-                "playback_error_detail", detail=error_message
-            )
+        if bool(getattr(state, "audio_session_denied", False)):
+            status_text = self.parent_window.t("audio_session_denied")
+        elif phase == "error":
+            status_text = self.parent_window.t("playback_error")
         elif bool(getattr(state, "speed_change_failed", False)):
-            status_text = self.parent_window.t(
-                "speed_change_error", detail=error_message
-            )
+            status_text = self.parent_window.t("speed_change_error")
         else:
             status_text = self.parent_window.t(status_key)
         self.status.set_status(status_text)
@@ -1470,9 +1667,9 @@ class PlayerWindow(FormWindow):
         self.play.set_label(self.parent_window.t("pause" if playing else "play"))
         interactive, timeline_seekable = playback_control_sensitivity(state)
         self.scale.set_sensitive(timeline_seekable)
-        self.seek_back.set_sensitive(timeline_seekable)
+        self.seek_back.set_sensitive(interactive)
         self.play.set_sensitive(interactive)
-        self.seek_forward.set_sensitive(timeline_seekable)
+        self.seek_forward.set_sensitive(interactive)
         self.volume.set_sensitive(phase not in {"idle", "error"})
         self.speed.set_sensitive(interactive)
         self._sync_volume(float(getattr(state, "volume", 1.0)))
@@ -1500,6 +1697,8 @@ class GuidePage(Gtk.ScrolledWindow):
         self.set_focusable(False)
         self.window = window
         self.stations: list[Any] = []
+        self._all_stations: list[Any] = []
+        self._station_updating = False
         self._station_request = 0
         self.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
         body = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12)
@@ -1516,20 +1715,23 @@ class GuidePage(Gtk.ScrolledWindow):
         self.medium.set_selected(selected_medium)
         self.medium.connect("notify::selected", self._medium_changed)
         body.append(labelled(f"_{window.t('medium')}", self.medium))
-        station_expression = Gtk.PropertyExpression.new(
-            Gtk.StringObject,
-            None,
-            "string",
-        )
-        self.station = Gtk.DropDown.new(None, station_expression)
-        self.station.set_enable_search(True)
-        self.station.set_search_match_mode(Gtk.StringFilterMatchMode.PREFIX)
         station_search_hint = window.t("station_search_hint")
-        self.station.set_tooltip_text(station_search_hint)
-        self.station.update_property(
-            [Gtk.AccessibleProperty.DESCRIPTION],
-            [station_search_hint],
+        self.station_search = Gtk.SearchEntry(
+            placeholder_text=station_search_hint,
         )
+        self.station_search.connect(
+            "search-changed",
+            self._station_search_changed,
+        )
+        self.station_search.set_sensitive(False)
+        body.append(
+            labelled(
+                f"_{window.t('station_search')}",
+                self.station_search,
+            )
+        )
+        self.station = Gtk.DropDown()
+        self.station.connect("notify::selected", self._station_changed)
         self.station.set_sensitive(False)
         body.append(labelled(f"_{window.t('station')}", self.station))
         self.date = Gtk.Entry(text=current_guide_date().isoformat(), activates_default=True)
@@ -1568,12 +1770,53 @@ class GuidePage(Gtk.ScrolledWindow):
     def _medium_changed(self, *_args: object) -> None:
         value = self._medium_value()
         self.window.state.set("guide_medium", value)
+        if self.station_search.get_text():
+            self.station_search.set_text("")
         self._load_stations()
+
+    def _station_search_changed(self, *_args: object) -> None:
+        key = f"guide_{self._medium_value()}_station_id"
+        self._render_station_model(self.window.state.get(key))
+
+    def _render_station_model(self, wanted_id: object = None) -> None:
+        query = self.station_search.get_text()
+        visible = [
+            station
+            for station in self._all_stations
+            if station_matches_search(query, station)
+        ]
+        self.stations = visible
+        # Replacing the list during a search temporarily selects the first
+        # row. Only a user choice should replace the saved station.
+        self._station_updating = True
+        try:
+            self.station.set_model(
+                Gtk.StringList.new([station.name for station in visible])
+            )
+            index = next(
+                (
+                    position
+                    for position, station in enumerate(visible)
+                    if station.id == wanted_id
+                ),
+                0,
+            )
+            self.station.set_selected(
+                index if visible else Gtk.INVALID_LIST_POSITION
+            )
+        finally:
+            self._station_updating = False
+        self.station.set_sensitive(bool(visible))
+        self.show.set_sensitive(bool(visible))
 
     def _load_stations(self) -> None:
         medium = self._medium_value()
         self._station_request += 1
         request = self._station_request
+        self._all_stations = []
+        self.stations = []
+        self.station.set_model(Gtk.StringList.new([]))
+        self.station_search.set_sensitive(False)
         self.station.set_sensitive(False)
         self.show.set_sensitive(False)
         set_invalid(self.station, False)
@@ -1588,47 +1831,51 @@ class GuidePage(Gtk.ScrolledWindow):
                 stations,
                 GuideMedium(medium),
             )
-            self.stations = ordered_stations
-            self.station.set_model(
-                Gtk.StringList.new(
-                    [station.name for station in ordered_stations]
-                )
-            )
-            wanted_key = (
-                "guide_radio_station_id"
-                if medium == "radio"
-                else "guide_television_station_id"
-            )
+            self._all_stations = ordered_stations
+            wanted_key = f"guide_{medium}_station_id"
             wanted = self.window.state.get(wanted_key)
-            index = next(
-                (
-                    position
-                    for position, station in enumerate(ordered_stations)
-                    if station.id == wanted
-                ),
-                0,
+            stable_wanted = (
+                canonical_station_id(wanted)
+                if isinstance(wanted, str)
+                else wanted
             )
-            self.station.set_selected(
-                index if ordered_stations else Gtk.INVALID_LIST_POSITION
-            )
-            self.station.set_sensitive(True)
-            self.show.set_sensitive(True)
+            if stable_wanted != wanted:
+                # Persist the migration only after the verified catalogue is
+                # available, keeping an interrupted upgrade recoverable.
+                self.window.state.set(wanted_key, stable_wanted)
+            self._render_station_model(stable_wanted)
+            self.station_search.set_sensitive(True)
 
-        def failed(error: BaseException) -> None:
+        def failed(_error: BaseException) -> None:
             if request != self._station_request or medium != self._medium_value():
                 return
             self.busy.stop()
             self.stations = []
+            self._all_stations = []
             self.station.set_model(Gtk.StringList.new([]))
-            self.station.set_sensitive(True)
-            self.show.set_sensitive(True)
-            self.status.set_status(str(error))
+            self.station_search.set_sensitive(True)
+            self.station.set_sensitive(False)
+            self.show.set_sensitive(False)
+            self.status.set_status(self.window.t("guide_catalog_error"))
 
         self.window.run_async(
             lambda: list(self.window.services.guide_stations(medium)),
             loaded,
             failed,
         )
+
+    def _station_changed(self, dropdown: Gtk.DropDown, *_args: object) -> None:
+        if self._station_updating:
+            return
+        index = dropdown.get_selected()
+        if index >= len(self.stations):
+            return
+        station_id = str(getattr(self.stations[index], "id", "")).strip()
+        if not station_id:
+            return
+        key = f"guide_{self._medium_value()}_station_id"
+        if self.window.state.get(key) != station_id:
+            self.window.state.set(key, station_id)
 
     def _show(self, _button: Gtk.Button) -> None:
         try:
@@ -1649,15 +1896,9 @@ class GuidePage(Gtk.ScrolledWindow):
         set_invalid(self.station, False)
         self.status.set_status("", announce=False)
         selected_station = self.stations[index]
-        medium = self._medium_value()
-        key = "guide_radio_station_id" if medium == "radio" else "guide_television_station_id"
-        self.window.state.set(key, selected_station.id)
+        # Enter can accept the first result without a dropdown change.
+        self._station_changed(self.station)
         ProgramWindow(self.window, selected_station, selected_date).present()
-
-
-CZECH_TELEVISION_STATION_IDS = frozenset(
-    {"centrum:1", "centrum:2", "centrum:18", "centrum:24", "centrum:357", "centrum:358"}
-)
 
 
 def program_start_millis(entry: Any) -> int:
@@ -1708,7 +1949,7 @@ def format_guide_date(value: Date, translator: Translator) -> str:
 
 def has_unknown_audio_description(station: Any, entry: Any) -> bool:
     return (
-        str(getattr(station, "id", "")) in CZECH_TELEVISION_STATION_IDS
+        station_has_provider(station, "ct")
         and not bool(getattr(entry, "audio_description", False))
         and not bool(getattr(entry, "audio_description_known", False))
     )
@@ -1973,6 +2214,19 @@ class ProgramDetailWindow(FormWindow):
 
 class SettingsPage(Gtk.ScrolledWindow):
     INTERVALS = (0, 1, 5, 10, 15, 30, 45, 60, 180, 360, 720)
+    INTERVAL_MESSAGE_KEYS = {
+        0: "manual",
+        1: "every_minute",
+        5: "every_5_minutes",
+        10: "every_10_minutes",
+        15: "every_15_minutes",
+        30: "every_30_minutes",
+        45: "every_45_minutes",
+        60: "every_hour",
+        180: "every_3_hours",
+        360: "every_6_hours",
+        720: "every_12_hours",
+    }
 
     def __init__(self, window: MainWindow) -> None:
         super().__init__()
@@ -2072,9 +2326,13 @@ class SettingsPage(Gtk.ScrolledWindow):
                 self.window.state,
                 self.window.services,
             )
-        except Exception as error:
+        except Exception:
             self.window.state.set("language", previous)
-            alert(self.window, self.window.t("error"), str(error))
+            alert(
+                self.window,
+                self.window.t("error"),
+                self.window.t("language_change_error"),
+            )
             return
         replacement.set_default_size(width, height)
         icon_name = self.window.get_icon_name()
@@ -2132,17 +2390,14 @@ class SettingsPage(Gtk.ScrolledWindow):
             )
             focus_later(switch)
 
-        def failed(error: BaseException) -> None:
+        def failed(_error: BaseException) -> None:
             restored = bool(
                 self.window.state.get("background_checks_enabled", previous)
             )
             self._set_background_switch(restored)
             switch.set_sensitive(True)
             self._update_background_description(restored)
-            message = self.window.t(
-                "background_checks_error",
-                detail=str(error),
-            )
+            message = self.window.t("background_checks_error")
             self.background_status.set_status(message, announce=False)
             self.background_status.announce(
                 message,
@@ -2174,10 +2429,7 @@ class SettingsPage(Gtk.ScrolledWindow):
         self._update_background_description(enabled)
         if error is None:
             return
-        message = self.window.t(
-            "background_checks_error",
-            detail=str(error),
-        )
+        message = self.window.t("background_checks_error")
         self.background_status.set_status(message, announce=False)
         self.background_status.announce(
             message,
@@ -2197,13 +2449,7 @@ class SettingsPage(Gtk.ScrolledWindow):
         )
 
     def _interval_label(self, minutes: int) -> str:
-        if minutes == 0:
-            return self.window.t("manual")
-        if minutes == 60:
-            return self.window.t("every_hour")
-        if minutes > 60:
-            return self.window.t("every_hours", hours=minutes // 60)
-        return self.window.t("every_minutes", minutes=minutes)
+        return self.window.t(self.INTERVAL_MESSAGE_KEYS[minutes])
 
     def _interval_control(self, body: Gtk.Box, key: str, title: str) -> None:
         dropdown = Gtk.DropDown(model=Gtk.StringList.new([self._interval_label(value) for value in self.INTERVALS]))

@@ -1,13 +1,15 @@
 diff --git a/WHATS-NEW.txt b/WHATS-NEW.txt
-index b88d7e5..0125112 100644
+index b88d7e5..427627b 100644
 --- a/WHATS-NEW.txt
 +++ b/WHATS-NEW.txt
-@@ -10,6 +10,13 @@ says.
+@@ -10,6 +10,15 @@ says.
  January 1, 2027
  ---------------
 
 +- ARSS reads RSS and Atom feeds, plays podcasts and lists Czech TV and
 +  radio programmes, including Nova Sport 3 to 6 and Oneplay Sport 1 to 4.
++  With two or more feeds or podcasts, open All to read articles or
++  browse episodes together. Sort them by date or by source.
 +  Use the arrow keys to move through a list even when the mouse pointer
 +  is over it. Press Enter to open the item. From articles or episodes,
 +  press Backspace to return to the same subscription. Press it again to
@@ -18,10 +20,10 @@ index b88d7e5..0125112 100644
    Klango 4 for Linux, a beta version, so Wine is not needed. The first
 diff --git a/team-software/arss.nix b/team-software/arss.nix
 new file mode 100644
-index 0000000..7c1c7e5
+index 0000000..8b64048
 --- /dev/null
 +++ b/team-software/arss.nix
-@@ -0,0 +1,129 @@
+@@ -0,0 +1,131 @@
 +{
 +  lib,
 +  stdenvNoCC,
@@ -37,6 +39,7 @@ index 0000000..7c1c7e5
 +  gst_all_1,
 +  wireplumber,
 +  appstream,
++  gitMinimal,
 +  desktop-file-utils,
 +  app,
 +  src,
@@ -103,7 +106,7 @@ index 0000000..7c1c7e5
 +    export HOME="$TMPDIR"
 +  '';
 +  doCheck = true;
-+  nativeCheckInputs = [ appstream ];
++  nativeCheckInputs = [ appstream gitMinimal ];
 +  checkPhase = ''
 +    runHook preCheck
 +    (
@@ -113,6 +116,7 @@ index 0000000..7c1c7e5
 +        --replace-fail /usr/bin/python3 "${python}/bin/python3"
 +      python3 -m unittest discover -s tests
 +      python3 tools/validate_appstream_catalog.py
++      python3 tools/validate_vendored_contract.py
 +    )
 +    runHook postCheck
 +  '';
@@ -146,13 +150,13 @@ index 0000000..7c1c7e5
 +  meta = {
 +    description = app.about;
 +    homepage = "https://github.com/${app.repo}";
-+    license = with lib.licenses; [ gpl3Plus cc0 ];
++    license = with lib.licenses; [ gpl3Plus cc0 mit ];
 +    mainProgram = "arss";
 +    platforms = lib.platforms.linux;
 +  };
 +}
 diff --git a/team-software/catalog.json b/team-software/catalog.json
-index a09149f..2d3f97e 100644
+index 83acc5e..3d53ac5 100644
 --- a/team-software/catalog.json
 +++ b/team-software/catalog.json
 @@ -150,5 +150,17 @@
@@ -164,10 +168,10 @@ index a09149f..2d3f97e 100644
 +    "name": "ARSS",
 +    "about": "a reader for RSS and Atom feeds with a podcast player and a Czech TV and radio guide",
 +    "by": "Pavel Vlček",
-+    "version": "1.6.18",
++    "version": "1.8.2",
 +    "repo": "vlcekapps/arss-linux",
-+    "rev": "7a5db0fea0d0c26398f1da7e29e3029c99f8489e",
-+    "hash": "sha256-WeCyVr9Qzqtham3GhslxXVauyKPD+L7vBBk4aMl+5lU=",
++    "rev": "b98d64bf957aa55ed5d1fce71c988adba19049f5",
++    "hash": "sha256-svSID1eDlfvoK8uc37QZbDutYTGTCVXyKgM4h+4tDp8=",
 +    "commands": [
 +      "arss"
 +    ]

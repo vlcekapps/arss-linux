@@ -6,13 +6,20 @@ include pyproject.toml
 include run.sh
 include tools/build-rpm.sh
 include tools/check-fedora-rpms.sh
+include tools/run-headless-smoke.sh
+
+recursive-include .github/workflows *.yml *.yaml
 
 recursive-include arss/data *
+include arss/data/contract/.gitattributes
+include arss/data/contract/.gitignore
+recursive-include arss/data/contract/.github *
 prune arss/data/sounds
 recursive-include data *
 recursive-include docs *.md
 recursive-include packaging *.spec
 recursive-include tests *.py
+recursive-include live_tests *.py
 recursive-include tests/fixtures *
 recursive-include tools *.py
 

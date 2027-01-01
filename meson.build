@@ -1,6 +1,6 @@
 project(
   'arss-linux',
-  version: '1.6.18',
+  version: '1.8.2',
   meson_version: '>=1.2.0',
 )
 
@@ -67,13 +67,16 @@ python.install_sources(
     'arss/__init__.py',
     'arss/__main__.py',
     'arss/application.py',
+    'arss/aggregate.py',
     'arss/audio_session.py',
     'arss/background.py',
     'arss/checkpoints.py',
+    'arss/contract.py',
     'arss/directory.py',
     'arss/feed.py',
     'arss/gtk_helpers.py',
     'arss/guide.py',
+    'arss/guide_catalog.py',
     'arss/i18n.py',
     'arss/models.py',
     'arss/monitor.py',
@@ -81,8 +84,10 @@ python.install_sources(
     'arss/notifications.py',
     'arss/opml.py',
     'arss/playback.py',
+    'arss/search.py',
     'arss/storage.py',
     'arss/ui.py',
+    'arss/user_errors.py',
   ],
   subdir: 'arss',
 )
@@ -160,6 +165,8 @@ install_data(
 )
 install_data(
   'docs/android-parity.md',
+  'docs/all-feeds.md',
+  'docs/contract.md',
   'docs/desktop-integration.md',
   install_dir: join_paths(get_option('datadir'), 'doc', 'arss-linux'),
 )

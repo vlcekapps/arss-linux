@@ -57,6 +57,18 @@ class JsonPreferencesTest(unittest.TestCase):
     def tearDown(self) -> None:
         self.temporary.cleanup()
 
+    def test_renamed_radio_stations_keep_the_saved_choice_without_writing_on_read(self) -> None:
+        for old, new in (
+            ("sms:Jemne Melodie", "sms:Rádio Melody"),
+            ("sms:Rádio Anténa Rock", "sms:Rádio ROCK"),
+            ("sms:Other", "sms:Other"),
+        ):
+            with self.subTest(old=old):
+                self.preferences.guide_radio_station_id = old
+                before = self.path.read_bytes()
+                self.assertEqual(new, JsonPreferences(self.path).guide_radio_station_id)
+                self.assertEqual(before, self.path.read_bytes())
+
     def test_defaults_and_typed_properties_round_trip_atomically(self) -> None:
         self.assertEqual("system", self.preferences.language)
         self.assertFalse(self.preferences.background_checks_enabled)
@@ -108,6 +120,24 @@ class JsonPreferencesTest(unittest.TestCase):
         with self.assertRaises(PreferencesError):
             self.preferences.load()
 
+    def test_all_sort_preferences_persist_independently_and_migrate_invalid_values(self) -> None:
+        self.assertEqual("date", self.preferences.get("rss_all_sort"))
+        self.assertEqual("date", self.preferences.get("podcast_all_sort"))
+        self.preferences.set("rss_all_sort", "source")
+        reloaded = JsonPreferences(self.path)
+        self.assertEqual("source", reloaded.get("rss_all_sort"))
+        self.assertEqual("date", reloaded.get("podcast_all_sort"))
+        reloaded.set("podcast_all_sort", "source")
+        reloaded.set("rss_all_sort", "date")
+        self.assertEqual("source", self.preferences.get("podcast_all_sort"))
+        self.assertEqual("date", self.preferences.get("rss_all_sort"))
+        persisted = self.path.read_bytes()
+        with self.assertRaises(PreferencesError):
+            reloaded.set("rss_all_sort", "unsupported")
+        self.assertEqual(persisted, self.path.read_bytes())
+        self.path.write_text('{"rss_all_sort": false, "podcast_all_sort": "source"}', encoding="utf-8")
+        self.assertEqual("date", self.preferences.get("rss_all_sort"))
+        self.assertEqual("source", self.preferences.get("podcast_all_sort"))
 
     def test_legacy_sound_preferences_are_removed_during_migration(self) -> None:
         self.path.parent.mkdir(parents=True)
@@ -163,6 +193,28 @@ class SubscriptionStoreTest(unittest.TestCase):
         self.assertEqual(CZECH_INITIAL_FEEDS, initial_rss_feeds("system", "cs_CZ"))
         self.assertEqual(ENGLISH_INITIAL_FEEDS, initial_rss_feeds("system", "en_US"))
         self.assertEqual(ENGLISH_INITIAL_FEEDS, initial_rss_feeds("en", "cs_CZ"))
+
+    def test_initial_feed_urls_match_the_android_contract(self) -> None:
+        self.assertEqual(
+            (
+                "https://servis.idnes.cz/rss.aspx?c=zpravodaj",
+                "https://tn.nova.cz/feed/atom/tnnova-2",
+                "https://api-web.novinky.cz/v1/timelines/62baab43a1bac57b7436dc07?xml=rss",
+                "https://www.irozhlas.cz/rss/irozhlas",
+                "https://www.ceskenoviny.cz/sluzby/rss/zpravy.php",
+            ),
+            tuple(feed.url for feed in CZECH_INITIAL_FEEDS),
+        )
+        self.assertEqual(
+            (
+                "https://www.gutenberg.org/cache/epub/feeds/today.rss",
+                "https://feeds.bbci.co.uk/news/world/rss.xml",
+                "https://www.theguardian.com/world/rss",
+                "https://www.sciencedaily.com/rss/all.xml",
+                "https://www.theverge.com/rss/index.xml",
+            ),
+            tuple(feed.url for feed in ENGLISH_INITIAL_FEEDS),
+        )
 
     def test_deleted_or_missing_initialized_store_is_never_reseeded(self) -> None:
         store = FeedStore(

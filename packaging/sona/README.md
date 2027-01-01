@@ -1,25 +1,34 @@
-# ARSS 1.6.18 pro Sonu
+# ARSS 1.8.2 pro Sonu
 
-Verze 1.6.18 opravuje pohyb šipkami v seznamech. Obsahuje i předchozí
-opravy programu ČT, Nova Sport a Oneplay Sport a ovládání klávesou
-Backspace v RSS a podcastech.
-Soubor `arss-sona.patch` přidává do zdrojových souborů Sony položku
-katalogu, postup sestavení a zprávu o nové aplikaci. Katalog odkazuje
-na revizi ARSS `7a5db0fea0d0c26398f1da7e29e3029c99f8489e`.
+V seznamu RSS kanálů i podcastů nyní najdete položku Vše, jakmile přidáte
+alespoň dva odběry daného typu. Články a epizody můžete řadit podle data
+nebo zdroje. Každá karta si pamatuje vlastní řazení. Když řazení změníte,
+v seznamu se znovu dostanete ke stejné položce.
 
-## Instalace do vlastního účtu
+Stanice lze vyhledat také podle dalších názvů. ARSS si pamatuje výběr
+stanice i při změně jejího názvu. Při importu podcastů z OPML zachovává
+vlastní názvy odběrů.
 
-Začněte v prázdné složce. Následující příkazy stáhnou obě části,
-použijí ověřenou revizi Sony a sestaví samotný ARSS. Příkaz
-`git apply --index` přidá do indexu Gitu i nový soubor s receptem.
-Nix díky tomu najde všechny tři změny i před prvním commitem.
+## Nová instalace do vlastního účtu
+
+Stáhněte si [arss-sona.patch](https://github.com/vlcekapps/arss-linux/releases/download/v1.8.2/arss-sona.patch)
+a [SHA256SUMS](https://github.com/vlcekapps/arss-linux/releases/download/v1.8.2/SHA256SUMS)
+do nové prázdné složky. V ní spusťte
 
 ```sh
-git clone --branch sona --single-branch https://github.com/vlcekapps/arss-linux.git
+sha256sum --check --ignore-missing SHA256SUMS
+```
+
+Pokračujte, jen když u souboru `arss-sona.patch` vidíte `OK`.
+Následující příkazy stáhnou zdrojové soubory Sony a přidají do nich
+recept na sestavení ARSS z revize `b98d64bf957aa55ed5d1fce71c988adba19049f5`.
+Příkaz `git apply --index` zajistí, že Nix uvidí i nový soubor receptu.
+
+```sh
 git clone https://github.com/sona-linux/Sona.git arss-sona
 cd arss-sona
-git switch -c add-arss e09eed3814991932ab6bb6f378634d414e671589
-git apply --index ../arss-linux/packaging/sona/arss-sona.patch
+git switch --detach 7ce9d426c13dd6cbe9f38eaac22ff5b5be665b15
+git apply --index ../arss-sona.patch
 nix build --no-link .#lib.teamPrograms.arss
 nix profile add .#lib.teamPrograms.arss
 ```
@@ -27,6 +36,22 @@ nix profile add .#lib.teamPrograms.arss
 Složku `arss-sona` ponechte na místě pro další aktualizace.
 Program spusťte příkazem `arss`. Pro odebrání z účtu použijte
 `nix profile remove arss`. Vaše odběry a nastavení zůstanou uložené.
+
+## Aktualizace místní instalace
+
+Pokud jste si už ARSS přidali přes Nix, ověřte příkazem `nix profile list`,
+odkud se načítá. Jakmile původní místní složka `arss-sona` obsahuje recept
+a katalog pro verzi 1.8.2, zavřete ARSS a spusťte `nix profile upgrade arss`.
+Samotný příkaz nestáhne novější recept do místní složky. Pokud máte ve složce
+starou úpravu, nepoužívejte na ni další patch. Nové sestavení lze vyzkoušet
+v jiné složce podle předchozího postupu. Poslední dva příkazy nahraďte těmito
+
+```sh
+nix build .#lib.teamPrograms.arss
+./result/bin/arss
+```
+
+Takto spuštěná verze používá vaše běžné odběry a nastavení.
 
 ## Pohyb v seznamu
 

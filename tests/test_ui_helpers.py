@@ -12,8 +12,10 @@ from arss.models import FeedArticle, FeedSubscription
 from arss.ui import (
     MAIN_PAGE_NAMES,
     THANK_AUTHOR_URL,
+    GuidePage,
     ItemsWindow,
     MainWindow,
+    PlayerWindow,
     SettingsPage,
     SubscriptionPage,
     application_version,
@@ -64,13 +66,13 @@ class UiHelperTest(unittest.TestCase):
         )
 
     def test_version_fallback_uses_the_installed_package_version(self) -> None:
-        self.assertEqual("1.6.18", application_version(SimpleNamespace()))
+        self.assertEqual("1.8.2", application_version(SimpleNamespace()))
         self.assertEqual(
             "custom",
             application_version(SimpleNamespace(version="custom")),
         )
 
-    def test_unknown_duration_disables_timeline_seek_controls(self) -> None:
+    def test_unknown_duration_disables_only_the_timeline(self) -> None:
         self.assertEqual(
             (True, False),
             playback_control_sensitivity(
@@ -88,6 +90,69 @@ class UiHelperTest(unittest.TestCase):
             playback_control_sensitivity(
                 SimpleNamespace(phase="preparing", duration_ms=60_000)
             ),
+        )
+
+    def test_unknown_duration_keeps_relative_seek_buttons_enabled(self) -> None:
+        harness = SimpleNamespace(
+            parent_window=SimpleNamespace(t=Translator("en")),
+            status=Mock(),
+            scale=Mock(),
+            seek_back=Mock(),
+            play=Mock(),
+            seek_forward=Mock(),
+            volume=Mock(),
+            speed=Mock(),
+            position=Mock(),
+            _sync_volume=Mock(),
+            _sync_speed=Mock(),
+        )
+        state = SimpleNamespace(
+            phase="ready",
+            position_ms=0,
+            duration_ms=0,
+            volume=1.0,
+            speed=1.0,
+            audio_session_denied=False,
+            speed_change_failed=False,
+            error_message=None,
+        )
+
+        PlayerWindow._render(harness, state)
+
+        harness.scale.set_sensitive.assert_called_once_with(False)
+        harness.seek_back.set_sensitive.assert_called_once_with(True)
+        harness.play.set_sensitive.assert_called_once_with(True)
+        harness.seek_forward.set_sensitive.assert_called_once_with(True)
+
+    def test_audio_session_denial_has_localized_priority_status(self) -> None:
+        harness = SimpleNamespace(
+            parent_window=SimpleNamespace(t=Translator("cs")),
+            status=Mock(),
+            scale=Mock(),
+            seek_back=Mock(),
+            play=Mock(),
+            seek_forward=Mock(),
+            volume=Mock(),
+            speed=Mock(),
+            position=Mock(),
+            _sync_volume=Mock(),
+            _sync_speed=Mock(),
+        )
+        state = SimpleNamespace(
+            phase="ready",
+            position_ms=0,
+            duration_ms=60_000,
+            volume=1.0,
+            speed=1.0,
+            audio_session_denied=True,
+            speed_change_failed=True,
+            error_message="must not be exposed",
+        )
+
+        PlayerWindow._render(harness, state)
+
+        harness.status.set_status.assert_called_once_with(
+            "Zvuk právě používá jiná aplikace."
         )
 
     def test_filtered_removal_chooses_only_a_still_visible_successor(self) -> None:
@@ -129,10 +194,56 @@ class UiHelperTest(unittest.TestCase):
         self.assertIn("systemd user timers", help_text)
         self.assertIn("GNOME notifications", help_text)
         self.assertIn("exclusively controls the system notification sound", help_text)
-        self.assertIn("ordered by broadcaster", help_text)
-        self.assertIn("Shift+Tab", help_text)
+        self.assertIn("shared catalogue order", help_text)
+        self.assertIn("name or alias", help_text)
         for language in ("cs", "en"):
             self.assertIn("Backspace", Translator(language)("help_text"))
+        self.assertIn("timeline slider", help_text)
+
+    def test_every_supported_interval_has_an_exact_localized_label(self) -> None:
+        expected = {
+            "cs": (
+                "Ručně",
+                "Každou minutu",
+                "Každých 5 minut",
+                "Každých 10 minut",
+                "Každých 15 minut",
+                "Každých 30 minut",
+                "Každých 45 minut",
+                "Každou hodinu",
+                "Každé 3 hodiny",
+                "Každých 6 hodin",
+                "Každých 12 hodin",
+            ),
+            "en": (
+                "Manually",
+                "Every minute",
+                "Every 5 minutes",
+                "Every 10 minutes",
+                "Every 15 minutes",
+                "Every 30 minutes",
+                "Every 45 minutes",
+                "Every hour",
+                "Every 3 hours",
+                "Every 6 hours",
+                "Every 12 hours",
+            ),
+        }
+        self.assertEqual(
+            set(SettingsPage.INTERVALS), set(SettingsPage.INTERVAL_MESSAGE_KEYS)
+        )
+        for language, labels in expected.items():
+            page = SimpleNamespace(
+                window=SimpleNamespace(t=Translator(language)),
+                INTERVAL_MESSAGE_KEYS=SettingsPage.INTERVAL_MESSAGE_KEYS,
+            )
+            self.assertEqual(
+                labels,
+                tuple(
+                    SettingsPage._interval_label(page, minutes)
+                    for minutes in SettingsPage.INTERVALS
+                ),
+            )
 
     def test_only_absolute_http_addresses_are_external_web_links(self) -> None:
         self.assertTrue(valid_web_url("https://example.test/path"))
@@ -147,7 +258,8 @@ class UiHelperTest(unittest.TestCase):
             "https://example.test/private-url-token",
         )
         self.assertTrue(subscription_matches_filter("rozhlas cesky", subscription))
-        self.assertTrue(subscription_matches_filter("VINOH-RADSKA! 12", subscription))
+        self.assertTrue(subscription_matches_filter("VINOH 12", subscription))
+        self.assertFalse(subscription_matches_filter("RADSKA CESKY", subscription))
         self.assertFalse(subscription_matches_filter("rozhlas sport", subscription))
         self.assertFalse(subscription_matches_filter("private url", subscription))
 
@@ -215,10 +327,50 @@ class UiHelperTest(unittest.TestCase):
             audio_description_known=False,
         )
         self.assertTrue(
+            has_unknown_audio_description(SimpleNamespace(id="tv.ct1"), unknown)
+        )
+        self.assertTrue(
             has_unknown_audio_description(SimpleNamespace(id="centrum:1"), unknown)
         )
         self.assertFalse(
             has_unknown_audio_description(SimpleNamespace(id="rozhlas:test"), unknown)
+        )
+
+    def test_station_selection_immediately_persists_the_sorted_station_id(self) -> None:
+        state = SimpleNamespace(set=Mock(), get=Mock(return_value=None))
+        page = SimpleNamespace(
+            _station_updating=False,
+            stations=[
+                SimpleNamespace(id="sms:Oneplay Sport 1", name="Oneplay Sport 1"),
+                SimpleNamespace(id="sms:Oneplay Sport MD10", name="Oneplay Sport MD10"),
+            ],
+            _medium_value=lambda: "television",
+            window=SimpleNamespace(state=state),
+        )
+        dropdown = SimpleNamespace(get_selected=lambda: 1)
+
+        GuidePage._station_changed(page, dropdown)
+
+        state.set.assert_called_once_with(
+            "guide_television_station_id",
+            "sms:Oneplay Sport MD10",
+        )
+
+        state.set.reset_mock()
+        page._station_updating = True
+        GuidePage._station_changed(page, dropdown)
+        state.set.assert_not_called()
+
+        page._station_updating = False
+        page._medium_value = lambda: "radio"
+        page.stations = [SimpleNamespace(id="rozhlas:radiozurnal")]
+        GuidePage._station_changed(
+            page,
+            SimpleNamespace(get_selected=lambda: 0),
+        )
+        state.set.assert_called_once_with(
+            "guide_radio_station_id",
+            "rozhlas:radiozurnal",
         )
 
     def test_stable_main_pages_and_specific_author_url(self) -> None:
@@ -301,21 +453,52 @@ class UiHelperTest(unittest.TestCase):
 
     def test_closed_items_window_ignores_late_feed_results(self) -> None:
         window = Mock()
+        window._cancelled = threading.Event()
         window.get_application.return_value = None
+        ItemsWindow._all_loaded(window, Mock())
         ItemsWindow._loaded(window, Mock())
         ItemsWindow._failed(window, OSError("offline"))
         window.busy.stop.assert_not_called()
         window.parent_window.services.record_feed_seen.assert_not_called()
 
-    def test_back_restores_the_subscription_in_the_filtered_list(self) -> None:
+    def test_back_restores_the_subscription_with_or_without_all(self) -> None:
         target = FeedSubscription("Second", "https://example.test/second")
-        page = SimpleNamespace(list_box=Mock(), _visible_items=lambda: [target])
+        page = SimpleNamespace(
+            list_box=Mock(), filter_entry=Mock(), window=SimpleNamespace(t=Translator("en")),
+            items=[FeedSubscription("First", "https://example.test/first"), target],
+        )
+        page._visible_items = lambda: SubscriptionPage._visible_items(page)
+        page._shows_all = lambda: SubscriptionPage._shows_all(page)
         with patch("arss.ui.focus_list_item_later") as focus:
-            SubscriptionPage._items_closed(page, Mock(), target.url)
-            focus.assert_called_once_with(page.list_box, 0)
-            focus.reset_mock()
-            SubscriptionPage._items_closed(page, Mock(), "https://example.test/hidden")
+            for query, position in (("", 2), ("sec", 0)):
+                page.filter_entry.get_text.return_value = query
+                SubscriptionPage._items_closed(page, Mock(), target.url)
+                focus.assert_called_once_with(page.list_box, position)
+                focus.reset_mock()
+            SubscriptionPage._items_closed(page, Mock(), page.items[0].url)
+            SubscriptionPage._all_closed(page)
             focus.assert_not_called()
+            page.filter_entry.get_text.return_value = ""
+            SubscriptionPage._all_closed(page)
+            focus.assert_called_once_with(page.list_box, 0)
+
+    def test_sort_remembers_last_focused_row_after_leaving_the_list(self) -> None:
+        window = Mock()
+        window.kind = "rss"
+        first, second = Mock(), Mock()
+        window._displayed = (first, second)
+        binding = Mock()
+        binding.get_position.return_value = 1
+        row = window.list_box.get_focus_child.return_value
+        window.list_box._arss_bindings = {row.get_first_child(): binding}
+        ItemsWindow._remember_entry(window)
+        window.list_box.get_focus_child.return_value = None
+        ItemsWindow._remember_entry(window)
+        self.assertIs(window._focused_entry, second)
+        window._aggregate.failed = ()
+        with patch("arss.ui.order_all", return_value=(second, first)), patch("arss.ui.clear_list"):
+            ItemsWindow._render_all(window)
+        window.list_box.scroll_to.assert_called_once_with(0, Gtk.ListScrollFlags.FOCUS, None)
 
     def test_only_filter_layout_change_reflows_subscription_pages(self) -> None:
         application = SimpleNamespace(preferences_changed=Mock())
@@ -475,7 +658,11 @@ class UiHelperTest(unittest.TestCase):
         page._set_background_switch.assert_called_once_with(False)
         page._update_background_description.assert_called_once_with(False)
         message = page.background_status.set_status.call_args_list[-1].args[0]
-        self.assertIn("systemd failed", message)
+        self.assertEqual(
+            "The background-check setting could not be changed.",
+            message,
+        )
+        self.assertNotIn("systemd failed", message)
         page.background_status.announce.assert_called_once()
         self.assertEqual(
             Gtk.AccessibleAnnouncementPriority.HIGH,
@@ -504,7 +691,11 @@ class UiHelperTest(unittest.TestCase):
         page._set_background_switch.assert_called_once_with(False)
         page._update_background_description.assert_called_once_with(False)
         message = page.background_status.set_status.call_args.args[0]
-        self.assertIn("timer sync failed", message)
+        self.assertEqual(
+            "The background-check setting could not be changed.",
+            message,
+        )
+        self.assertNotIn("timer sync failed", message)
         self.assertFalse(
             page.background_status.set_status.call_args.kwargs["announce"]
         )

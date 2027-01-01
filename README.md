@@ -16,7 +16,10 @@ automatických kontrol v `$XDG_STATE_HOME/arss`.
 
 Program stanic Nova Sport 3 až 6 a Oneplay Sport 1 až 4 načítá ARSS
 ze služby TV Seznam. Pokud služba nevrátí použitelný program, ARSS
-zkusí původní zdroj SMS.cz. Uložený výběr stanice zůstává zachovaný.
+zkusí původní zdroj SMS.cz. Volba stanice se ukládá zvlášť pro televizi
+a rozhlas. Když smažete vyhledávací dotaz bez potvrzení jiné stanice,
+vrátíte se na poslední zvolenou stanici. Rádio Melody a Rádio ROCK
+najdete i podle původních názvů Jemne Melodie a Rádio Anténa Rock.
 
 Zvukovou signalizaci oznámení vybírá GNOME podle systémového nastavení. ARSS
 nepřibaluje ani samostatně nepřehrává vlastní zvuky oznámení.
@@ -24,6 +27,26 @@ nepřibaluje ani samostatně nepřehrává vlastní zvuky oznámení.
 Bez výslovného zapnutí běží automatické kontroly pouze po dobu otevřené
 aplikace. Volitelné kontroly po jejím ukončení používají uživatelské systemd
 timery popsané níže; instalace balíčku je sama nikdy nezapne.
+
+## Všechny články a epizody
+
+Od dvou přidaných RSS kanálů se na začátku seznamu objeví položka **Vše**.
+Totéž platí nezávisle pro dva a více podcastů. Otevře nejnovější položky,
+které právě poskytují všechny přidané feedy (nejde o archiv starších položek).
+Každý řádek uvádí název, zdroj a datum; chybějící datum je výslovně označeno.
+To platí i při vypnutém zobrazování dat v jednotlivých kanálech.
+
+V okně Vše je ovladač řazení: výchozí datum od nejnovějších, nebo abecední
+skupiny podle zdroje a uvnitř nich opět nejnovější položky. Nastavení se ukládá
+zvlášť pro RSS a podcasty. Změna řazení znovu nestahuje feedy, nezahájí
+přehrávání a nepřesune fokus z ovladače řazení. Články se otevírají v prohlížeči,
+epizody v interním přehrávači s původním názvem podcastu.
+
+Vše je pouze pohled, nikdy se neexportuje do OPML, nenabízí přejmenování ani
+smazání a nezavádí další automatické kontroly. Filtr seznamu jej zobrazí při
+prázdném dotazu nebo při shodě s názvem Vše/All; vždy obsahuje všechny zdroje,
+nikoli pouze zdroje odpovídající filtru. Selhání některého feedu nepřekryje
+úspěšné výsledky: stav vypíše nedostupné zdroje a nabídne nové načtení.
 
 ## Spuštění na Fedoře
 
@@ -33,7 +56,7 @@ pomocí `pip`.
 
 ```bash
 sudo dnf install \
-  python3 python3-gobject python3-requests gtk4 libadwaita \
+  python3 python3-gobject python3-requests gtk4 libadwaita gobject-introspection \
   gstreamer1 gstreamer1-plugins-base gstreamer1-plugins-good \
   gstreamer1-plugins-bad-free gstreamer1-plugins-ugly-free
 ```
@@ -109,8 +132,8 @@ s `.fc45.`. V adresáři se staženým balíčkem nejprve porovnejte jeho
 SHA-256 s údajem od autora. Například pro Fedoru 45 použijte
 
 ```bash
-sha256sum arss-1.6.18-2.fc45.noarch.rpm
-sudo dnf install ./arss-1.6.18-2.fc45.noarch.rpm
+sha256sum arss-1.8.2-1.fc45.noarch.rpm
+sudo dnf install ./arss-1.8.2-1.fc45.noarch.rpm
 ```
 
 Místně sestavené balíčky ARSS jsou bez podpisu. Na Fedoře 45 příkaz
@@ -126,9 +149,9 @@ sestavení přístup k síti nepotřebuje.
 
 ```bash
 sudo dnf install \
-  rpm-build redhat-rpm-config systemd-rpm-macros systemd tar gzip findutils \
+  git-core rpm-build redhat-rpm-config systemd-rpm-macros systemd tar gzip findutils \
   meson ninja-build python3-devel python3-setuptools python3-gobject \
-  python3-requests gtk4 libadwaita appstream desktop-file-utils \
+  python3-requests gtk4 libadwaita gobject-introspection appstream desktop-file-utils \
   gstreamer1 gstreamer1-plugins-base gstreamer1-plugins-good \
   gstreamer1-plugins-bad-free gstreamer1-plugins-ugly-free
 cd arss-linux
@@ -159,7 +182,7 @@ ARSS_RPM_RELEASE=3 ./tools/build-rpm.sh
 ```
 
 Jiné umístění výsledků lze pro oba skripty zvolit pomocí `ARSS_RPM_OUTPUT`.
-Výchozí `SOURCE_DATE_EPOCH` odpovídá datu vydání 1.6.18. Při změně verze
+Výchozí `SOURCE_DATE_EPOCH` odpovídá datu vydání 1.8.2. Při změně verze
 jej aktualizujte spolu s datem vydání. Normalizovaný zdrojový archiv lze
 porovnat mezi sestaveními. Výsledná RPM mají vlastní kontrolní součty.
 
@@ -171,12 +194,31 @@ python3 -m unittest discover -s tests -v
 ```
 
 Současná automatická sada je deterministická a nepřistupuje k síti. Samostatné
-živé testy veřejných endpointů zatím v repozitáři nejsou; případné budoucí testy
-musí být výslovně zapnuté pomocí `ARSS_RUN_LIVE_TESTS=1`. V grafické uživatelské
+živé testy prvotních feedů a podcastových katalogů lze spustit pouze výslovně:
+
+```bash
+ARSS_RUN_LIVE_TESTS=1 python3 -m unittest discover -s live_tests -v
+```
+
+Tyto testy nejsou součástí běžné sady ani RPM `%check`. V grafické uživatelské
 relaci lze navíc spustit `python3 tools/gui_smoke.py` a
 `python3 tools/large_text_smoke.py` (22 pt, angličtina i čeština, šířka 320 px)
 a `python3 tools/accessibility_smoke.py`. Před vydáním je nutné celé rozhraní
 projít s Orkou, klávesnicí a ve světlém i tmavém motivu.
+
+Na Fedoře 44 i 45 spouští GitHub Actions stejné tři automatické GUI kontroly v izolovaném Xvfb a
+D-Bus/AT-SPI sezení pomocí `tools/run-headless-smoke.sh`; nenahrazují závěrečnou
+ruční kontrolu s Orkou, ale před sestavením RPM ověří skutečný accessibility
+strom, ovládání, české i anglické rozložení a zvětšený text.
+
+## Společný kontrakt platforem
+
+Katalog televizních a rozhlasových stanic už není zapsán přímo v Pythonu.
+Linux načítá ověřenou vendored kopii jazykově neutrálního ARSS Contractu,
+zachovává stabilní ID napříč platformami a při prvním použití bezpečně migruje
+starší providerová ID. Aktualizační nástroj nepoužívá submoduly ani síť a
+plánovaný workflow pouze otevře kontrolovatelný pull request. Podrobný postup a
+formát locku popisuje `docs/contract.md`.
 
 ## Přístupnost
 
@@ -199,11 +241,11 @@ Podržení klávesy provede jen jeden krok. V poli filtru zůstává
 
 GTK 4.20 je minimem mimo jiné proto, že od této verze standardní
 `Gtk.DropDown` zveřejňuje asistivním technologiím vybranou položku a textovou
-hodnotu bez vlastní, neúplné implementace. Seznam stanic používá také nativní
-vyhledávání podle vzoru „Search Enabled DropDown“ z téhož guide, včetně
-textového výrazu `GtkStringObject.string`. Klávesová cesta je Enter nebo
-mezerník, Shift+Tab do vyhledávacího pole, prefix názvu, Tab zpět k výsledkům
-a Enter pro potvrzení.
+  hodnotu bez vlastní, neúplné implementace. Před seznamem stanic je standardní
+  `Gtk.SearchEntry`, která filtruje standardní `Gtk.DropDown` podle názvů i
+  kontraktových aliasů. Používá přesnou společnou normalizaci NFKD, case-folding,
+  prefixy slov a shodu celé normalizované podřetězcové fráze. Klávesová cesta je
+  Tab do vyhledávání, zadání výrazu, Tab do seznamu a Enter pro potvrzení.
 
 - pouze standardní GTK ovládací prvky a explicitní role AT-SPI;
 - viditelné textové akce, žádná funkce dostupná jen gestem nebo ikonou;
@@ -224,4 +266,7 @@ a Enter pro potvrzení.
 ARSS je svobodný software vydaný pod licencí GNU General Public License,
 verze 3 nebo kterákoli pozdější. Přibalený katalog doporučených RSS zdrojů je
 samostatně poskytován pod CC0 1.0, jak uvádí
-`arss/data/rss_directory_NOTICE.txt`.
+`arss/data/rss_directory_NOTICE.txt`. Vendored kopie společného ARSS Contractu
+je poskytována pod licencí MIT; její úplné znění zůstává v
+`arss/data/contract/LICENSE`. Původ a CC0 licenci kanonického RSS katalogu
+uvádí také `arss/data/contract/THIRD_PARTY_NOTICES.md`.
