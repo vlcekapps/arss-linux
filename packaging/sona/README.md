@@ -5,7 +5,7 @@ opravy programu ČT, Nova Sport a Oneplay Sport a ovládání klávesou
 Backspace v RSS a podcastech.
 Soubor `arss-sona.patch` přidává do zdrojových souborů Sony položku
 katalogu, postup sestavení a zprávu o nové aplikaci. Katalog odkazuje
-na revizi ARSS `c23008e0b3b8af64d224ed5c129cdb765913a299`.
+na revizi ARSS `7a5db0fea0d0c26398f1da7e29e3029c99f8489e`.
 
 ## Instalace do vlastního účtu
 
@@ -62,8 +62,8 @@ k dispozici také text „Komentováno pro nevidomé“.
 
 ## Příspěvek do Sony
 
-Před odesláním vyjděte z aktuální větve `main` ve vlastní kopii Sony.
-Zkontrolujte, že patch zachovává novější položky katalogu a novinky.
-Po commitu spusťte ve složce Sony kontrolu podle části
-[Adding your program to Sona](https://github.com/sona-linux/Sona/blob/main/CONTRIBUTING.txt).
-O přijetí do oficiálního katalogu rozhoduje tým Sony.
+Zařazení do oficiálního katalogu můžete sledovat v
+[návrhu číslo 716](https://github.com/sona-linux/Sona/pull/716).
+Tento návod popisuje místní instalaci do uživatelského účtu.
+O přijetí rozhoduje tým Sony podle
+[pravidel pro přispěvatele](https://github.com/sona-linux/Sona/blob/main/CONTRIBUTING.txt#L514).

@@ -152,7 +152,7 @@ index 0000000..7c1c7e5
 +  };
 +}
 diff --git a/team-software/catalog.json b/team-software/catalog.json
-index a09149f..b2dfec4 100644
+index a09149f..2d3f97e 100644
 --- a/team-software/catalog.json
 +++ b/team-software/catalog.json
 @@ -150,5 +150,17 @@
@@ -166,8 +166,8 @@ index a09149f..b2dfec4 100644
 +    "by": "Pavel Vlček",
 +    "version": "1.6.18",
 +    "repo": "vlcekapps/arss-linux",
-+    "rev": "c23008e0b3b8af64d224ed5c129cdb765913a299",
-+    "hash": "sha256-bLu6aqz2lKl2WD8QHNTvjhPAy2IwlvS2AN//ePLPg5U=",
++    "rev": "7a5db0fea0d0c26398f1da7e29e3029c99f8489e",
++    "hash": "sha256-WeCyVr9Qzqtham3GhslxXVauyKPD+L7vBBk4aMl+5lU=",
 +    "commands": [
 +      "arss"
 +    ]
