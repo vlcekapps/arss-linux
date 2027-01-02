@@ -22,7 +22,7 @@
     <summary>Accessible RSS, podcast and programme reader</summary>
     <summary xml:lang="cs">Přístupná čtečka RSS, podcastů a programu</summary>
     <description>
-      <p>ARSS reads RSS and Atom feeds, plays podcasts and shows international television and Czech radio schedules using a keyboard- and screen-reader-accessible GTK 4 interface.</p>
+      <p>ARSS reads RSS and Atom feeds, plays podcasts and shows TV listings for 27 countries and Czech radio schedules. You can use the entire app with a keyboard and a screen reader.</p>
     </description>
     <description xml:lang="cs">
       <p>ARSS čte RSS a Atom kanály, přehrává podcasty a zobrazuje televizní program pro 27 zemí a český rozhlasový program v rozhraní GTK 4 přístupném z klávesnice i čtečky obrazovky.</p>
@@ -42,9 +42,9 @@
     </developer>
     <content_rating type="oars-1.1"/>
     <releases>
-      <release version="1.9.0" date="2027-01-02" type="development">
+      <release version="1.9.1" date="2027-01-02" type="stable">
         <description>
-          <p>Choose a TV country and remember the last station in each of 27 countries. Press Tab to reach RSS feeds or podcasts from their tab. Use Backspace to return from programme details or TV and radio listings.</p>
+          <p>The new layout puts the subscription list one Tab away from the RSS or Podcasts tab. The TV guide adds 260 stations across 26 more countries and remembers your last station in each country. Press Backspace to return from programme details or TV and radio listings.</p>
         </description>
       </release>
       <release version="1.8.2" date="2027-01-01" type="stable">

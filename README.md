@@ -1,9 +1,21 @@
 # ARSS pro Linux
 
-ARSS je nativní a přístupná aplikace GTK 4 pro RSS, Atom, podcasty a
-televizní a rozhlasový program. Linuxový port používá Python 3, PyGObject,
-libadwaitu a GStreamer. Články vždy otevírá ve výchozím webovém prohlížeči;
-podcastové epizody přehrává uvnitř aplikace.
+ARSS je přístupná čtečka RSS a Atom kanálů s přehrávačem podcastů,
+televizním programem pro 27 zemí a českým rozhlasovým programem.
+Články otevírá ve výchozím prohlížeči a epizody přehrává přímo v aplikaci.
+Používá Python 3, PyGObject, GTK 4, libadwaitu a GStreamer.
+
+## Novinky v ARSS 1.9.1
+
+- Na kartách RSS a Podcasty se změnilo rozložení. Prvním stiskem `Tab`
+  přejdete rovnou do seznamu odběrů. Filtr je ve výchozím nastavení pod seznamem.
+- K českému televiznímu programu přibylo 260 stanic z dalších 26 zemí.
+  Na kartě TV program (`Alt+3`) vyberte zemi. ARSS si pro každou zemi
+  pamatuje poslední zvolenou stanici.
+- Klávesou `Backspace` se z podrobností vrátíte na stejný pořad.
+  Ze seznamu pořadů se vrátíte k výběru stanice a data.
+
+[Stáhnout ARSS 1.9.1 pro Fedoru 44, Fedoru 45 a Sona Linux](https://github.com/vlcekapps/arss-linux/releases/tag/v1.9.1)
 
 ## Současný stav
 
@@ -163,15 +175,14 @@ oznámení nadále aktivuje běžnou grafickou aplikaci přes D-Bus.
 
 ## Sona Linux
 
-V katalogu Sony je ARSS pod názvem `arss`. Vývojová verze 1.9.0 v této větvi
-je určená k testování. Běžná instalace ze Správce Sony používá verzi
-schválenou v katalogu. Pro vyzkoušení klávesnice přejděte na kartu RSS
-nebo Podcasty a stiskněte `Tab`. V programu televize nebo rozhlasu otevřete
-pořad a klávesou `Backspace` se vraťte na jeho řádek.
+Ve Správci Sony vyhledejte ARSS nebo v terminálu spusťte `sona add arss`.
+Správce nabídne verzi schválenou v katalogu Sony. Ta se může lišit od
+nejnovějšího vydání na GitHubu. Pro samostatnou instalaci do uživatelského
+profilu Nix použijte [návod pro Sonu](https://github.com/vlcekapps/arss-linux/blob/sona/packaging/sona/README.md).
+
+Před přechodem na novou verzi zavřete ARSS pomocí `Ctrl+Q`.
 Pro zkoušku zahraničního programu zvolte Spojené království, do pole
 Hledat stanici napište `BBC 2` a otevřete dnešní program BBC Two.
-Před spuštěním vývojového sestavení ukončete ostatní okna ARSS pomocí
-`Ctrl+Q`. Obě sestavení používají stejný uživatelský profil.
 
 ## RPM pro Fedoru 44 a 45
 
@@ -182,8 +193,8 @@ s `.fc45.`. V adresáři se staženým balíčkem nejprve porovnejte jeho
 SHA-256 s údajem od autora. Například pro Fedoru 45 použijte
 
 ```bash
-sha256sum arss-1.8.2-1.fc45.noarch.rpm
-sudo dnf install ./arss-1.8.2-1.fc45.noarch.rpm
+sha256sum arss-1.9.1-1.fc45.noarch.rpm
+sudo dnf install ./arss-1.9.1-1.fc45.noarch.rpm
 ```
 
 Místně sestavené balíčky ARSS jsou bez podpisu. Na Fedoře 45 příkaz
@@ -232,7 +243,7 @@ ARSS_RPM_RELEASE=3 ./tools/build-rpm.sh
 ```
 
 Jiné umístění výsledků lze pro oba skripty zvolit pomocí `ARSS_RPM_OUTPUT`.
-Výchozí `SOURCE_DATE_EPOCH` odpovídá datu sestavení vývojové verze 1.9.0. Při změně verze
+Výchozí `SOURCE_DATE_EPOCH` odpovídá datu vydání verze 1.9.1. Při změně verze
 jej aktualizujte spolu s datem vydání. Normalizovaný zdrojový archiv lze
 porovnat mezi sestaveními. Výsledná RPM mají vlastní kontrolní součty.
 

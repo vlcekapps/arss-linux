@@ -1,7 +1,7 @@
-%{!?arss_release:%global arss_release 3}
+%{!?arss_release:%global arss_release 1}
 
 Name:           arss
-Version:        1.9.0
+Version:        1.9.1
 Release:        %{arss_release}%{?dist}
 Summary:        Accessible GTK 4 feed, podcast, and programme reader
 
@@ -79,6 +79,11 @@ systemd-analyze verify redhat-linux-build/arss-monitor@.service data/arss-monito
 %doc %{_datadir}/doc/arss-linux/desktop-integration.md
 
 %changelog
+* Sat Jan 02 2027 Codex <codex@localhost> - 1.9.1-1
+- Put RSS feeds and podcasts first in the tab order
+- Add 260 TV stations in 26 more countries, with a saved station per country
+- Return from programme details and listings with Backspace
+
 * Sat Jan 02 2027 Codex <codex@localhost> - 1.9.0-3
 - Reveal the saved station when switching between same-height menus
 

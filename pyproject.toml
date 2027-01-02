@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "arss-linux"
-version = "1.9.0"
+version = "1.9.1"
 description = "Accessible GTK 4 reader for RSS, podcasts, international TV and Czech radio schedules"
 readme = "README.md"
 requires-python = ">=3.11"
