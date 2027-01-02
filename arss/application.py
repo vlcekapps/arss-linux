@@ -55,6 +55,7 @@ from .storage import (
 )
 from .i18n import Translator
 from .ui import MainWindow, open_uri, valid_web_url
+from .world_tv import WorldGuide
 
 
 APPLICATION_ID = "cz.pvlcek.arss"
@@ -119,6 +120,7 @@ class DesktopServices:
         self.rss_directory = RssDirectory()
         self.podcast_directory = PodcastDirectoryClient()
         self.guide = GuideRepository()
+        self.world_guide = WorldGuide(Path(GLib.get_user_cache_dir()) / "arss" / "open-epg")
         self.monitor_feed_client = FeedClient()
         self.checkpoints = checkpoints or CheckpointStore(JsonCheckpointBackend())
 
@@ -157,6 +159,8 @@ class DesktopServices:
         return self.guide.refresh_stations(GuideMedium(medium))
 
     def load_program(self, station: Any, selected_date: Date) -> Sequence[Any]:
+        if station.id.startswith("open-epg:"):
+            return self.world_guide.load_program(station, selected_date)
         guide_date = GuideDate(selected_date.year, selected_date.month, selected_date.day)
         return self.guide.load_program(station, guide_date)
 
@@ -170,6 +174,7 @@ class DesktopServices:
         self.monitor_feed_client.close()
         self.podcast_directory.close()
         self.guide.close()
+        self.world_guide.close()
 
 
 class ArssApplication(Adw.Application):

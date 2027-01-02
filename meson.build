@@ -1,6 +1,6 @@
 project(
   'arss-linux',
-  version: '1.8.2',
+  version: '1.9.1',
   meson_version: '>=1.2.0',
 )
 
@@ -77,6 +77,7 @@ python.install_sources(
     'arss/gtk_helpers.py',
     'arss/guide.py',
     'arss/guide_catalog.py',
+    'arss/world_tv.py',
     'arss/i18n.py',
     'arss/models.py',
     'arss/monitor.py',

@@ -143,6 +143,14 @@ class LargeTextApplication(Adw.Application):
                     minimum_width(page),
                 )
             assert minimum_width(main.page_switcher) <= MAX_REFLOW_WIDTH
+            guide = main.guide_page
+            assert guide.tv_country == ("CZ" if self.language == "cs" else "GB")
+            for country in ("ZA", "CA"):
+                index = guide.country_codes.index(country)
+                guide.country.items[index].emit("clicked")
+                longest = max(range(len(guide.stations)), key=lambda i: len(guide.stations[i].name))
+                guide.station.items[longest].emit("clicked")
+                assert minimum_width(guide) <= MAX_REFLOW_WIDTH, (self.language, country)
 
             tabs = main.page_tabs()
             assert len(tabs) == len(main._page_labels) == 4
@@ -183,6 +191,8 @@ class LargeTextApplication(Adw.Application):
                 main.rss_page.options_menu,
                 main.podcast_page.options_menu,
                 row_menu_button.get_popover(),
+                guide.country,
+                guide.station,
             )
             assert all(menu is not None for menu in menus)
             for menu in menus:
@@ -210,11 +220,59 @@ class LargeTextApplication(Adw.Application):
                         for label in labels
                     ), (type(widget).__name__, text)
 
+            guide.country.items[-1].emit("clicked")
+            main.select_page("guide")
+            GLib.timeout_add(300, self.open_guide_menu)
+        except BaseException:
+            traceback.print_exc()
+            self._close_and_quit()
+        return GLib.SOURCE_REMOVE
+
+    def open_guide_menu(self, step: int = 0) -> bool:
+        try:
+            guide = self.main_window.guide_page
+            menu = guide.country if step == 0 else guide.station
+            for choice in (guide.country, guide.station):
+                for child in widget_descendants(choice.opener):
+                    if child is choice:
+                        break
+                    if isinstance(child, Gtk.Label) and child.get_mapped():
+                        assert child.get_layout().get_pixel_size().height <= child.get_height() + 1
+            menu.opener.grab_focus()
+            menu.opener.popup()
+            GLib.timeout_add(500, self.check_guide_menu, step)
+        except BaseException:
+            traceback.print_exc()
+            self._close_and_quit()
+        return GLib.SOURCE_REMOVE
+
+    def check_guide_menu(self, step: int) -> bool:
+        try:
+            guide = self.main_window.guide_page
+            menu = guide.country if step == 0 else guide.station
+            current = menu.items[menu.selected]
+            view = menu.viewport
+            ok, rect = current.compute_bounds(view)
+            assert current.has_focus() and ok
+            assert 0 < rect.get_height() <= view.get_height()
+            assert rect.get_y() >= -1
+            assert rect.get_y() + rect.get_height() <= view.get_height() + 1, (
+                current.get_label(), rect.get_y(), rect.get_height(), view.get_height()
+            )
+            assert menu.get_width() <= MAX_REFLOW_WIDTH
+            assert all(0 < item.get_height() <= view.get_height() for item in menu.items)
+            menu.popdown()
+            # Same number of rows, different focus. The scroll range may not change.
+            if step < 2:
+                code, position = (("ES", 0), ("SE", -1))[step]
+                guide.country.items[guide.country_codes.index(code)].emit("clicked")
+                guide.station.items[position].emit("clicked")
+                GLib.timeout_add(300, self.open_guide_menu, step + 1)
+                return GLib.SOURCE_REMOVE
             self.passed = True
         except BaseException:
             traceback.print_exc()
-        finally:
-            self._close_and_quit()
+        self._close_and_quit()
         return GLib.SOURCE_REMOVE
 
     def _close_and_quit(self) -> None:

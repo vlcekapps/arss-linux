@@ -1,0 +1,448 @@
+{
+  "AR": {
+    "en": "Argentina",
+    "cs": "Argentina",
+    "file": "argentina",
+    "channels": {
+      "TVPublica.ar": "TV Pública",
+      "Telefe.ar": "Telefe",
+      "ElTrece.ar": "El Trece",
+      "America.ar": "América TV",
+      "ElNueve.ar": "El Nueve",
+      "Encuentro.ar": "Canal Encuentro",
+      "PakaPaka.ar": "Pakapaka",
+      "TN.ar": "Todo Noticias",
+      "C5N.ar": "C5N",
+      "A24.ar": "A24"
+    }
+  },
+  "AU": {
+    "en": "Australia",
+    "cs": "Austrálie",
+    "file": "australia",
+    "channels": {
+      "ABCTVNSW.au": "ABC TV (NSW)",
+      "SevenNSW.au": "Seven (NSW)",
+      "NineNSW.au": "Nine (NSW)",
+      "10NSW.au": "Network 10 (NSW)",
+      "SBSNSW.au": "SBS (NSW)",
+      "ABCNewsNSW.au": "ABC News (NSW)",
+      "7twoNSW.au": "7two (NSW)",
+      "7mateNSW.au": "7mate (NSW)",
+      "9GemNSW.au": "9Gem (NSW)",
+      "SBSWorldMoviesNSW.au": "SBS World Movies (NSW)"
+    }
+  },
+  "BR": {
+    "en": "Brazil",
+    "cs": "Brazílie",
+    "file": "brazil",
+    "channels": {
+      "GloboSaoPaulo.br": "TV Globo São Paulo",
+      "RecordTVSaoPaulo.br": "Record São Paulo",
+      "SBTSaoPaulo.br": "SBT São Paulo",
+      "Band.br": "Band",
+      "RedeTV.br": "RedeTV!",
+      "TVBrasil.br": "TV Brasil",
+      "Cultura.br": "TV Cultura",
+      "TVGazeta.br": "TV Gazeta",
+      "TVSenado.br": "TV Senado",
+      "TVCamara.br": "TV Câmara"
+    }
+  },
+  "CA": {
+    "en": "Canada",
+    "cs": "Kanada",
+    "file": "canada",
+    "channels": {
+      "CBCTorontoON.ca": "CBC Toronto",
+      "CTVTorontoON.ca": "CTV Toronto",
+      "GlobalToronto-CIII.ca": "Global Toronto",
+      "CACITYTORONTO.ca": "Citytv Toronto",
+      "TVOTORONTOCICA-DT.ca": "TVO Ontario",
+      "CBCNEWSNETWORKHD.ca": "CBC News Network",
+      "ICIMOTREALCBFT.ca": "ICI Radio-Canada Télé Montréal",
+      "CFTMDT.ca": "TVA Montréal",
+      "TeleQuebecMontrealCIVM.ca": "Télé-Québec",
+      "ICIRDI.ca": "ICI RDI"
+    }
+  },
+  "CL": {
+    "en": "Chile",
+    "cs": "Chile",
+    "file": "chile",
+    "channels": {
+      "TVN.cl": "TVN",
+      "Chilevision.cl": "Chilevisión",
+      "Mega.cl": "Mega",
+      "LaRed.cl": "La Red",
+      "TVPlus.cl": "TV+",
+      "NTV.cl": "NTV",
+      "Canal9BioBio.cl": "Canal 9 Bío Bío",
+      "24Horas.cl": "24 Horas",
+      "T13EnVivo.cl": "T13 En Vivo",
+      "CHVNoticias.cl": "CHV Noticias"
+    }
+  },
+  "CZ": {
+    "en": "Czech Republic",
+    "cs": "Česká republika"
+  },
+  "DE": {
+    "en": "Germany",
+    "cs": "Německo",
+    "file": "germany",
+    "channels": {
+      "DasErste.de": "Das Erste (ARD)",
+      "ZDF.de": "ZDF",
+      "RTL.de": "RTL",
+      "SAT1.de": "Sat.1",
+      "ProSieben.de": "ProSieben",
+      "VOX.de": "VOX",
+      "KabelEins.de": "Kabel Eins",
+      "RTLZWEI.de": "RTL Zwei",
+      "3sat.de": "3sat",
+      "ARTE.de": "ARTE"
+    }
+  },
+  "EG": {
+    "en": "Egypt",
+    "cs": "Egypt",
+    "file": "egypt",
+    "channels": {
+      "Aloula.eg": "Al Oula",
+      "AlthaniaEn.eg": "Al Thania",
+      "EgyptianTV.eg": "Egyptian TV",
+      "AlhayatTV.eg": "Al Hayat TV",
+      "AlNaharTV.eg": "Al Nahar TV",
+      "CBCEn.eg": "CBC",
+      "DMCEn.eg": "DMC",
+      "ONEEn.eg": "ON E",
+      "MBCEgyptEn.eg": "MBC Masr",
+      "SadaElBalad.eg": "Sada El Balad"
+    }
+  },
+  "ES": {
+    "en": "Spain",
+    "cs": "Španělsko",
+    "file": "spain",
+    "channels": {
+      "LA1.es": "La 1",
+      "La2.es": "La 2",
+      "Antena3.es": "Antena 3",
+      "Cuatro.es": "Cuatro",
+      "Telecinco.es": "Telecinco",
+      "LaSexta.es": "laSexta",
+      "Canal24horas.es": "Canal 24 Horas",
+      "Teledeporte.es": "Teledeporte",
+      "ClanTVE.es": "Clan TVE",
+      "Neox.es": "Neox"
+    }
+  },
+  "FR": {
+    "en": "France",
+    "cs": "Francie",
+    "file": "france",
+    "channels": {
+      "TF1.fr": "TF1",
+      "France2.fr": "France 2",
+      "France3.fr": "France 3",
+      "France4.fr": "France 4",
+      "France5.fr": "France 5",
+      "M6.fr": "M6",
+      "Arte.fr": "ARTE",
+      "W9.fr": "W9",
+      "TMC.fr": "TMC",
+      "BFMTV.fr": "BFM TV"
+    }
+  },
+  "GB": {
+    "en": "United Kingdom",
+    "cs": "Spojené království",
+    "file": "unitedkingdom",
+    "channels": {
+      "BBCOne.uk": "BBC One",
+      "BBCTwo.uk": "BBC Two",
+      "ITV1London.uk": "ITV1 London",
+      "Channel4.uk": "Channel 4",
+      "5.uk": "5 (Channel 5)",
+      "ITV2.uk": "ITV2",
+      "ITV3.uk": "ITV3",
+      "Film4.uk": "Film4",
+      "BBCNews.uk": "BBC News",
+      "SkyNews.uk": "Sky News"
+    }
+  },
+  "ID": {
+    "en": "Indonesia",
+    "cs": "Indonésie",
+    "file": "indonesia",
+    "channels": {
+      "TransTV.id": "Trans TV",
+      "CNNIndonesia.id": "CNN Indonesia",
+      "BeritaSatu.id": "BeritaSatu",
+      "SinpoTV.id": "Sin Po TV",
+      "DAAITV.id": "DAAI TV",
+      "GarudaTV.id": "Garuda TV",
+      "NusantaraTV.id": "Nusantara TV",
+      "JakTV.id": "Jak TV",
+      "JawaPosTV.id": "Jawa Pos TV",
+      "ChannelJowo.id": "Channel Jowo"
+    }
+  },
+  "IE": {
+    "en": "Ireland",
+    "cs": "Irsko",
+    "file": "ireland",
+    "channels": {
+      "RTEOne.ie": "RTÉ One",
+      "RTE2.ie": "RTÉ 2",
+      "TG4.ie": "TG4",
+      "VirginMediaOne.ie": "Virgin Media One",
+      "VirginMediaTwo.ie": "Virgin Media Two",
+      "VirginMediaThree.ie": "Virgin Media Three",
+      "VirginMediaFour.ie": "Virgin Media Four",
+      "RTENews.ie": "RTÉ News",
+      "BBCOneNI.ie": "BBC One Northern Ireland",
+      "BBCTwoNI.ie": "BBC Two Northern Ireland"
+    }
+  },
+  "IN": {
+    "en": "India",
+    "cs": "Indie",
+    "file": "india",
+    "channels": {
+      "DDNational.in": "DD National",
+      "DDIndia.in": "DD India",
+      "DDNews.in": "DD News",
+      "DDBharati.in": "DD Bharati",
+      "DDKisan.in": "DD Kisan",
+      "DDGirnar.in": "DD Girnar",
+      "AajTak.in": "Aaj Tak",
+      "NDTVIndia.in": "NDTV India",
+      "ABPNews.in": "ABP News",
+      "ZeeNews.in": "Zee News"
+    }
+  },
+  "IT": {
+    "en": "Italy",
+    "cs": "Itálie",
+    "file": "italy",
+    "channels": {
+      "Rai1.it": "Rai 1",
+      "Rai2.it": "Rai 2",
+      "Rai3.it": "Rai 3",
+      "Canale5.it": "Canale 5",
+      "Italia1.it": "Italia 1",
+      "Rete4.it": "Rete 4",
+      "La7.it": "La 7",
+      "Tv8.it": "TV8",
+      "Nove.it": "Nove",
+      "RaiNews24.it": "Rai News 24"
+    }
+  },
+  "JP": {
+    "en": "Japan",
+    "cs": "Japonsko",
+    "file": "japan",
+    "channels": {
+      "1NHK1.jp": "NHK General",
+      "NHKE.jp": "NHK E-Tele",
+      "NipponTV.jp": "Nippon TV",
+      "TVAsahi.jp": "TV Asahi",
+      "TBS1.jp": "TBS Television",
+      "TerebiDongJing1.jp": "TV Tokyo",
+      "FujiTV.jp": "Fuji TV",
+      "TOKYOMX.jp": "Tokyo MX",
+      "NHKJAPAN.jp": "NHK World Japan",
+      "BS11.jp": "BS11"
+    }
+  },
+  "KR": {
+    "en": "South Korea",
+    "cs": "Jižní Korea",
+    "file": "korea",
+    "channels": {
+      "KBS1Ko.kr": "KBS 1",
+      "KBS2.kr": "KBS 2",
+      "MBCKo.kr": "MBC",
+      "SBSKo.kr": "SBS",
+      "EBSKo.kr": "EBS",
+      "JTBCKo.kr": "JTBC",
+      "ChannelAKo.kr": "Channel A",
+      "TVChosun.kr": "TV Chosun",
+      "MBNKo.kr": "MBN",
+      "tvNKo.kr": "tvN"
+    }
+  },
+  "MX": {
+    "en": "Mexico",
+    "cs": "Mexiko",
+    "file": "mexico",
+    "channels": {
+      "LasEstrellas.mx": "Las Estrellas",
+      "Azteca13.mx": "Azteca 13",
+      "Canal5.mx": "Canal 5",
+      "Canal6CDMX.mx": "Canal 6 Ciudad de México",
+      "Canal11.mx": "Canal Once",
+      "Canal14.mx": "Canal Catorce",
+      "Canal22.mx": "Canal 22",
+      "TVUNAM.mx": "TV UNAM",
+      "ADNNoticias.mx": "ADN Noticias",
+      "MilenioTV.mx": "Milenio TV"
+    }
+  },
+  "NL": {
+    "en": "Netherlands",
+    "cs": "Nizozemí",
+    "file": "netherlands",
+    "channels": {
+      "NPO1.nl": "NPO 1",
+      "NPO2.nl": "NPO 2",
+      "NPO3.nl": "NPO 3",
+      "RTL4.nl": "RTL 4",
+      "RTL5.nl": "RTL 5",
+      "SBS6.nl": "SBS 6",
+      "RTL7.nl": "RTL 7",
+      "RTL8.nl": "RTL 8",
+      "Net5.nl": "Net5",
+      "NPO1Extra.nl": "NPO 1 Extra"
+    }
+  },
+  "NZ": {
+    "en": "New Zealand",
+    "cs": "Nový Zéland",
+    "file": "newzealand",
+    "channels": {
+      "TVNZ1.nz": "TVNZ 1",
+      "TVNZ2.nz": "TVNZ 2",
+      "Three.nz": "Three",
+      "TVNZDuke.nz": "TVNZ Duke",
+      "WhakaataMaori.nz": "Whakaata Māori",
+      "SkyOpen.nz": "Sky Open",
+      "Bravo.nz": "Bravo",
+      "Eden.nz": "Eden",
+      "Rush.nz": "Rush",
+      "HGTV.nz": "HGTV"
+    }
+  },
+  "PL": {
+    "en": "Poland",
+    "cs": "Polsko",
+    "file": "poland",
+    "channels": {
+      "TVP1.pl": "TVP 1",
+      "TVP2.pl": "TVP 2",
+      "TVN.pl": "TVN",
+      "Polsat.pl": "Polsat",
+      "TVN7.pl": "TVN 7",
+      "TV4.pl": "TV 4",
+      "TVPuls.pl": "TV Puls",
+      "TVN24.pl": "TVN24",
+      "TVPInfo.pl": "TVP Info",
+      "TVPSport.pl": "TVP Sport"
+    }
+  },
+  "PT": {
+    "en": "Portugal",
+    "cs": "Portugalsko",
+    "file": "portugal",
+    "channels": {
+      "RTP1.pt": "RTP 1",
+      "RTP2.pt": "RTP 2",
+      "SIC.pt": "SIC",
+      "TVI.pt": "TVI",
+      "CMTV.pt": "CMTV",
+      "CNNPortugal.pt": "CNN Portugal",
+      "RTPNoticias.pt": "RTP Notícias",
+      "SICNoticas.pt": "SIC Notícias",
+      "SICMulher.pt": "SIC Mulher",
+      "RTPMemoria.pt": "RTP Memória"
+    }
+  },
+  "SE": {
+    "en": "Sweden",
+    "cs": "Švédsko",
+    "file": "sweden",
+    "channels": {
+      "SVT1.se": "SVT 1",
+      "SVT2.se": "SVT 2",
+      "TV3.se": "TV3",
+      "TV4.se": "TV4",
+      "Kanal5.se": "Kanal 5",
+      "TV6.se": "TV6",
+      "Sjuan.se": "Sjuan",
+      "TV8.se": "TV8",
+      "Kanal9.se": "Kanal 9",
+      "SVTBarn.se": "SVT Barn"
+    }
+  },
+  "SG": {
+    "en": "Singapore",
+    "cs": "Singapur",
+    "file": "singapore",
+    "channels": {
+      "Channel5.sg": "Channel 5",
+      "Channel8.sg": "Channel 8",
+      "ChannelU.sg": "Channel U",
+      "Suria.sg": "Suria",
+      "Vasantham.sg": "Vasantham",
+      "CNA.sg": "CNA",
+      "NHKWorldJapan.sg": "NHK World Japan",
+      "ArirangTV.sg": "Arirang TV",
+      "CCTV4.sg": "CCTV-4",
+      "France24.sg": "France 24"
+    }
+  },
+  "TR": {
+    "en": "Turkey",
+    "cs": "Turecko",
+    "file": "turkey",
+    "channels": {
+      "ShowTV.tr": "Show TV",
+      "StarTV.tr": "Star TV",
+      "NOW.tr": "NOW",
+      "TV8.tr": "TV8",
+      "kanal7.tr": "Kanal 7",
+      "TRT2.tr": "TRT 2",
+      "TRTHaber.tr": "TRT Haber",
+      "TRTBelgesel.tr": "TRT Belgesel",
+      "CNNTurk.tr": "CNN Türk",
+      "NTV.tr": "NTV"
+    }
+  },
+  "US": {
+    "en": "United States",
+    "cs": "Spojené státy",
+    "file": "unitedstates",
+    "channels": {
+      "ABCEastWABC.us": "ABC New York (WABC)",
+      "CBSEastWCBS.us": "CBS New York (WCBS)",
+      "NBCEastWNBC.us": "NBC New York (WNBC)",
+      "WNYW.us": "FOX 5 New York (WNYW)",
+      "WNET.us": "PBS Thirteen (WNET)",
+      "WPIX.us": "The CW New York (WPIX)",
+      "CNN.us": "CNN",
+      "ABCNewsLive.us": "ABC News Live",
+      "ESPN.us": "ESPN",
+      "CBSSportsHQ.us": "CBS Sports HQ"
+    }
+  },
+  "ZA": {
+    "en": "South Africa",
+    "cs": "Jihoafrická republika",
+    "file": "southafrica",
+    "channels": {
+      "SABC1.za": "SABC 1",
+      "SABC2.za": "SABC 2",
+      "SABC3.za": "SABC 3",
+      "ETV.za": "e.tv",
+      "SABCNews.za": "SABC News",
+      "eExtraHD.za": "eExtra",
+      "eMovies.za": "eMovies",
+      "CapeTownTV.za": "Cape Town TV",
+      "SowetoTV.za": "Soweto TV",
+      "1KZN.za": "1KZN TV"
+    }
+  }
+}
