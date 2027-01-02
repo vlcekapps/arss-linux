@@ -6,7 +6,7 @@ set -euo pipefail
 script_directory="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 project_directory="$(cd -- "${script_directory}/.." && pwd)"
 spec_file="${project_directory}/packaging/arss.spec"
-source_date_epoch="${SOURCE_DATE_EPOCH:-1798761600}"
+source_date_epoch="${SOURCE_DATE_EPOCH:-1798848000}"
 output_directory="${ARSS_RPM_OUTPUT:-${project_directory}/dist/rpm}"
 
 # Keep the default release in the spec so direct rpmbuild and this script agree.

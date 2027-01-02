@@ -66,7 +66,7 @@ class UiHelperTest(unittest.TestCase):
         )
 
     def test_version_fallback_uses_the_installed_package_version(self) -> None:
-        self.assertEqual("1.8.2", application_version(SimpleNamespace()))
+        self.assertEqual("1.8.3", application_version(SimpleNamespace()))
         self.assertEqual(
             "custom",
             application_version(SimpleNamespace(version="custom")),
@@ -198,6 +198,9 @@ class UiHelperTest(unittest.TestCase):
         self.assertIn("name or alias", help_text)
         for language in ("cs", "en"):
             self.assertIn("Backspace", Translator(language)("help_text"))
+            self.assertIn("Tab", Translator(language)("help_text"))
+        self.assertIn("stejný pořad", Translator("cs")("help_text"))
+        self.assertIn("same programme", help_text)
         self.assertIn("timeline slider", help_text)
 
     def test_every_supported_interval_has_an_exact_localized_label(self) -> None:

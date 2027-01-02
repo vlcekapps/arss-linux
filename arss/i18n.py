@@ -50,6 +50,8 @@ MESSAGES: dict[str, dict[str, str]] = {
         "set_default": "Nastavit jako výchozí",
         "delete": "Smazat",
         "default_suffix": ", výchozí",
+        "no_feeds": "Zatím nemáte žádné RSS kanály. Přidáte je v nabídce Možnosti RSS.",
+        "no_podcasts": "Zatím nemáte žádné podcasty. Přidáte je v nabídce Možnosti podcastů.",
         "empty_rss": "Žádné RSS kanály neodpovídají filtru.",
         "empty_podcasts": "Žádné podcasty neodpovídají filtru.",
         "new_rss": "Nový RSS nebo Atom kanál",
@@ -237,8 +239,10 @@ MESSAGES: dict[str, dict[str, str]] = {
         "help": "Nápověda",
         "help_text": (
             "Mezi hlavními částmi RSS, Podcasty, TV program a Nastavení "
-            "přepínejte kartami, šipkami nebo Alt+1 až Alt+4. Enter aktivuje "
-            "vybranou položku. RSS kanál otevře seznam článků; článek se vždy "
+            "přepínejte kartami, šipkami nebo Alt+1 až Alt+4. Z karty RSS nebo "
+            "Podcasty přejdete klávesou Tab do seznamu odběrů. Pokud žádné "
+            "nemáte, Tab vás přesune na tlačítko Možnosti. Enter aktivuje "
+            "vybranou položku. RSS kanál otevře seznam článků. Článek se vždy "
             "otevře ve výchozím externím prohlížeči. Podcast otevře seznam "
             "epizod a epizoda interní přehrávač ARSS. Ze seznamu článků nebo "
             "epizod se klávesou Backspace vrátíte na původní odběr. Dalším "
@@ -252,7 +256,8 @@ MESSAGES: dict[str, dict[str, str]] = {
             "Stanice jsou seřazené podle společného katalogu. Do pole Hledat "
             "stanici napište začátky slov z názvu nebo aliasu a z výsledků "
             "vyberte požadovanou stanici. Potom zvolte Zobrazit program a aktivací pořadu "
-            "otevřete jeho podrobnosti. "
+            "otevřete jeho podrobnosti. Klávesou Backspace se z podrobností vrátíte "
+            "na stejný pořad a ze seznamu pořadů zpět k výběru stanice a data. "
             "Tlačítko Možnosti u odběru umožňuje otevřít nebo kopírovat zdrojovou "
             "adresu, položku přejmenovat či smazat a RSS kanál nastavit jako "
             "výchozí. Menu Možnosti RSS a Možnosti podcastů obsahují ruční přidání "
@@ -318,6 +323,8 @@ MESSAGES: dict[str, dict[str, str]] = {
         "set_default": "Set as default",
         "delete": "Delete",
         "default_suffix": ", default",
+        "no_feeds": "You have no RSS feeds yet. Add one from RSS options.",
+        "no_podcasts": "You have no podcasts yet. Add one from Podcast options.",
         "empty_rss": "No RSS feeds match the filter.",
         "empty_podcasts": "No podcasts match the filter.",
         "new_rss": "New RSS or Atom feed",
@@ -505,8 +512,10 @@ MESSAGES: dict[str, dict[str, str]] = {
         "help": "Help",
         "help_text": (
             "Switch among RSS, Podcasts, TV guide and Settings with the tabs, "
-            "arrow keys or Alt+1 through Alt+4. Enter activates the selected item. "
-            "An RSS feed opens its article list; an article always opens in the "
+            "arrow keys or Alt+1 through Alt+4. From the RSS or Podcasts tab, press "
+            "Tab once to reach the subscription list. With no subscriptions, press "
+            "Tab then Enter to open the options menu. Enter activates the selected item. "
+            "An RSS feed opens its article list. An article always opens in the "
             "default external browser. A podcast opens its episode list and an "
             "episode opens the internal ARSS player. In the article or episode list, "
             "press Backspace to return to the original subscription. Press Backspace "
@@ -521,6 +530,8 @@ MESSAGES: dict[str, dict[str, str]] = {
             "type word prefixes from a station name or alias, then choose the "
             "wanted station from the results. Then "
             "select Show programme and activate a programme to open its details. "
+            "Press Backspace to return to the same programme, then Backspace again "
+            "to return to the station and date controls. "
             "The Options "
             "button for a subscription can open or copy its source address, rename "
             "or delete it, and set an RSS feed as the default. The RSS options and "

@@ -67,7 +67,7 @@ DEFAULT_PREFERENCES: Final[dict[str, object]] = {
     "rss_store_initialized": False,
     "default_feed_url": None,
     "show_article_dates": False,
-    "filter_after_list": False,
+    "filter_after_list": True,
     "show_episode_dates": False,
     "guide_medium": GUIDE_MEDIUM_TELEVISION,
     "guide_television_station_id": DEFAULT_TELEVISION_STATION_ID,
@@ -277,7 +277,7 @@ class JsonPreferences:
 
     @property
     def filter_after_list(self) -> bool:
-        return _preference_bool(self.load(), "filter_after_list", False)
+        return _preference_bool(self.load(), "filter_after_list", True)
 
     @filter_after_list.setter
     def filter_after_list(self, value: bool) -> None:

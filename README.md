@@ -123,6 +123,14 @@ systemd pošle běžící službě `SIGTERM`; klient uzavře aktivní odpověď 
 nedokončený běh neposune checkpoint ani čas poslední kontroly. Kliknutí na
 oznámení nadále aktivuje běžnou grafickou aplikaci přes D-Bus.
 
+## Sona Linux
+
+V katalogu Sony je ARSS pod názvem `arss`. Vývojová verze 1.8.3 v této větvi
+je určená k testování. Běžná instalace ze Správce Sony používá verzi
+schválenou v katalogu. Pro vyzkoušení klávesnice přejděte na kartu RSS
+nebo Podcasty a stiskněte `Tab`. V programu televize nebo rozhlasu otevřete
+pořad a klávesou `Backspace` se vraťte na jeho řádek.
+
 ## RPM pro Fedoru 44 a 45
 
 Fedora 44 používá Python 3.14 a Fedora 45 Python 3.15. I balíček
@@ -182,7 +190,7 @@ ARSS_RPM_RELEASE=3 ./tools/build-rpm.sh
 ```
 
 Jiné umístění výsledků lze pro oba skripty zvolit pomocí `ARSS_RPM_OUTPUT`.
-Výchozí `SOURCE_DATE_EPOCH` odpovídá datu vydání 1.8.2. Při změně verze
+Výchozí `SOURCE_DATE_EPOCH` odpovídá datu sestavení vývojové verze 1.8.3. Při změně verze
 jej aktualizujte spolu s datem vydání. Normalizovaný zdrojový archiv lze
 porovnat mezi sestaveními. Výsledná RPM mají vlastní kontrolní součty.
 
@@ -230,14 +238,24 @@ Vznikající guide zatím nemá samostatnou kapitolu pro seznamy GTK; kontrakt
 obsahových seznamů proto navíc vychází z oficiální dokumentace
 [`Gtk.ListView`](https://docs.gtk.org/gtk4/class.ListView.html) a
 [`Gtk.ListTabBehavior`](https://docs.gtk.org/gtk4/enum.ListTabBehavior.html).
-Šipky mění položku, Enter ji aktivuje a Tab projde jen jejími vedlejšími akcemi.
+Na kartě RSS (`Alt+1`) nebo Podcasty (`Alt+2`) přejdete prvním stiskem
+`Tab` přímo do seznamu odběrů. Pokud zatím žádné nemáte, dostanete se
+na tlačítko Možnosti pro přidání odběru. Pokud filtr nenajde žádnou shodu,
+přejdete do pole filtru. U nových instalací je filtr pod seznamem.
+V Nastavení ho můžete přesunout nad seznam. První stisk `Tab` stále vede
+do seznamu.
+
+Šipky mění položku, Enter ji aktivuje a Tab projde jejími vedlejšími akcemi.
 Při posouvání seznamu zůstává fokus na položce, na kterou jste došli
 klávesnicí. Ukazatel myši může zůstat nad seznamem. Jedním kliknutím
 stále otevřete položku pod ukazatelem.
 V seznamu článků nebo epizod vás `Backspace` vrátí na původní RSS kanál
 nebo podcast. Další stisk přesune fokus na kartu RSS nebo Podcasty.
-Podržení klávesy provede jen jeden krok. V poli filtru zůstává
-`Backspace` vyhrazený pro mazání textu.
+
+V televizním i rozhlasovém programu vás `Backspace` z detailu vrátí
+na stejný pořad. Ze seznamu pořadů se tak vrátíte k výběru stanice a data.
+Podržení klávesy provede jen jeden krok. V textových polích `Backspace`
+dál maže znaky.
 
 GTK 4.20 je minimem mimo jiné proto, že od této verze standardní
 `Gtk.DropDown` zveřejňuje asistivním technologiím vybranou položku a textovou

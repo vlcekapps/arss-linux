@@ -69,6 +69,11 @@ class JsonPreferencesTest(unittest.TestCase):
                 self.assertEqual(new, JsonPreferences(self.path).guide_radio_station_id)
                 self.assertEqual(before, self.path.read_bytes())
 
+    def test_filter_defaults_below_list_and_respects_existing_preference(self) -> None:
+        self.assertTrue(self.preferences.filter_after_list)
+        self.preferences.filter_after_list = False
+        self.assertFalse(JsonPreferences(self.path).filter_after_list)
+
     def test_defaults_and_typed_properties_round_trip_atomically(self) -> None:
         self.assertEqual("system", self.preferences.language)
         self.assertFalse(self.preferences.background_checks_enabled)

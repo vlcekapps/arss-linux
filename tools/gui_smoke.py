@@ -112,6 +112,68 @@ def is_focus_within(focus: Gtk.Widget | None, container: Gtk.Widget) -> bool:
     return False
 
 
+def check_subscription_tab_order(main: MainWindow) -> None:
+    page = main.pages[main.current_page()]
+    tab = main.page_tabs()[main.current_page()]
+    assert (page.list_scroll.get_next_sibling() is page.filter_box) == main.state.get(
+        "filter_after_list"
+    )
+    assert tab.grab_focus()
+    forward = Gtk.DirectionType.TAB_FORWARD
+    backward = Gtk.DirectionType.TAB_BACKWARD
+    main.emit("move-focus", forward)
+    row = main.get_focus()
+    assert row is not None and row is page.list_box.get_focus_child(), (
+        page.kind, type(row).__name__
+    )
+    main.emit("move-focus", backward)
+    assert main.get_focus() is tab
+    main.emit("move-focus", forward)
+    assert main.get_focus() is row
+    # All has no per-subscription actions, so the filter comes next.
+    main.emit("move-focus", forward)
+    assert is_focus_within(main.get_focus(), page.filter_entry)
+    main.emit("move-focus", backward)
+    assert main.get_focus() is row
+    main.emit("move-focus", forward)
+    main.emit("move-focus", forward)
+    assert is_focus_within(main.get_focus(), page.actions)
+    if page.kind == "rss":
+        main.emit("move-focus", forward)
+    assert is_focus_within(main.get_focus(), page.options_button)
+
+    page.filter_entry.set_text("no matching subscription")
+    page.render()
+    assert not page.list_scroll.get_visible()
+    tab.grab_focus()
+    main.emit("move-focus", forward)
+    assert is_focus_within(main.get_focus(), page.filter_entry)
+
+    page.items = []
+    page.render()
+    assert not page.filter_entry.get_text() and not page.filter_box.get_visible()
+    assert page.options_button.get_tooltip_text() in page.empty.get_text()
+    tab.grab_focus()
+    main.emit("move-focus", forward)
+    assert is_focus_within(main.get_focus(), page.options_button)
+    page.reload()
+
+
+def backspace(window: Gtk.Window) -> None:
+    """Deliver a repeated press and a single release to the window binding."""
+    plain = Gdk.ModifierType(0)
+    for controller in window.observe_controllers():
+        if isinstance(controller, Gtk.EventControllerKey) and controller.emit(
+            "key-pressed", Gdk.KEY_BackSpace, 22, plain
+        ):
+            controller.emit("key-pressed", Gdk.KEY_BackSpace, 22, plain)
+            assert window.get_visible()
+            controller.emit("key-released", Gdk.KEY_BackSpace, 22, plain)
+            assert not window.get_visible()
+            return
+    raise AssertionError(f"Missing Backspace binding on {type(window).__name__}")
+
+
 def check_row_navigation(window: Gtk.Window, box: Gtk.ListView) -> None:
     """A row scrolling under the pointer must not compete with keyboard focus."""
 
@@ -321,10 +383,35 @@ class SmokeApplication(Adw.Application):
         try:
             self.main_window = MainWindow(self, self.state, self.services)
             self.main_window.present()
-            GLib.timeout_add(150, self.exercise)
+            self.tab_checks = (
+                (index, after) for after in (False, True) for index in (0, 1)
+            )
+            self.next_tab_check()
         except BaseException:
             traceback.print_exc()
             self.quit()
+
+    def next_tab_check(self) -> None:
+        main = self.main_window
+        case = next(self.tab_checks, None)
+        if case is None:
+            main.select_page(0)
+            GLib.timeout_add(150, self.exercise)
+            return
+        index, after = case
+        main.state.set("filter_after_list", after)
+        main.preferences_changed("filter_after_list")
+        main.select_page(index)
+        GLib.timeout_add(150, self.check_tab)
+
+    def check_tab(self) -> bool:
+        try:
+            check_subscription_tab_order(self.main_window)
+            self.next_tab_check()
+        except BaseException:
+            traceback.print_exc()
+            self.quit()
+        return GLib.SOURCE_REMOVE
 
     def exercise(self) -> bool:
         try:
@@ -510,6 +597,16 @@ class SmokeApplication(Adw.Application):
             assert self.main_window is not None
             program_window = self.windows[5]
             check_row_navigation(program_window, program_window.list_box)
+            row = list_item_focus_widget(program_window.list_box, 1)
+            assert row is not None and row.grab_focus()
+            program_window.list_box.emit("activate", 1)
+            detail = next(
+                window for window in self.get_windows()
+                if isinstance(window, ProgramDetailWindow) and window.get_visible()
+            )
+            assert detail.get_transient_for() is program_window
+            backspace(detail)
+            assert program_window.get_visible() and program_window.get_focus() is row
             guide = self.main_window.guide_page
             assert guide.station.get_sensitive()
             assert [station.id for station in guide.stations] == [
@@ -573,7 +670,7 @@ class SmokeApplication(Adw.Application):
                 self.main_window.state.get("guide_television_station_id")
                 == "tv.nova-sport-6"
             )
-            opened.close()
+            backspace(opened)
 
             items_window = self.windows[2]
             for window in self.windows:

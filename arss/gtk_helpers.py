@@ -264,14 +264,6 @@ def text_button(label: str, callback: Callable[[Gtk.Button], None]) -> Gtk.Butto
     return button
 
 
-def clear_box(box: Gtk.Box) -> None:
-    child = box.get_first_child()
-    while child is not None:
-        following = child.get_next_sibling()
-        box.remove(child)
-        child = following
-
-
 def clear_list(box: Gtk.ListBox | Gtk.ListView) -> None:
     if isinstance(box, Gtk.ListView):
         box._arss_callbacks.clear()

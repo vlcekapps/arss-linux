@@ -53,7 +53,6 @@ from .gtk_helpers import (
     alert,
     append_list_item,
     bind_backspace,
-    clear_box,
     clear_list,
     confirm,
     description,
@@ -374,7 +373,14 @@ class MainWindow(Adw.ApplicationWindow):
             name = "podcast" if page == "podcasts" else page
             if name not in MAIN_PAGE_NAMES:
                 return
-        self.stack.set_visible_child_name(name)
+        # Activating the tab also updates the switcher's keyboard cursor.
+        # Only changing the stack can send Shift+Tab back to the previous tab.
+        tabs = self.page_tabs()
+        index = MAIN_PAGE_NAMES.index(name)
+        if index < len(tabs) and isinstance(tabs[index], Gtk.ToggleButton):
+            tabs[index].set_active(True)
+        else:
+            self.stack.set_visible_child_name(name)
 
     def current_page(self) -> int:
         try:
@@ -383,7 +389,7 @@ class MainWindow(Adw.ApplicationWindow):
             return 0
 
     def page_tabs(self) -> tuple[Gtk.Widget, ...]:
-        """Expose switcher tabs for deterministic accessibility smoke checks."""
+        """Return the switcher's accessible tabs in page order."""
 
         found: list[Gtk.Widget] = []
 
@@ -557,7 +563,8 @@ class SubscriptionPage(Gtk.Box):
         self.set_margin_end(18)
 
         title_key = "rss_heading" if kind == "rss" else "podcasts_heading"
-        self.append(heading(window.t(title_key)))
+        self.title = heading(window.t(title_key))
+        self.append(self.title)
         actions = Adw.WrapBox(
             child_spacing=8,
             line_spacing=8,
@@ -565,10 +572,11 @@ class SubscriptionPage(Gtk.Box):
         )
         actions.set_focusable(False)
         actions.set_halign(Gtk.Align.START)
+        self.default_button = None
         if kind == "rss":
-            default_button = wrapping_button(window.t("open_default"))
-            default_button.connect("clicked", self._open_default)
-            actions.append(default_button)
+            self.default_button = wrapping_button(window.t("open_default"))
+            self.default_button.connect("clicked", self._open_default)
+            actions.append(self.default_button)
         options_key = "rss_options" if kind == "rss" else "podcast_options"
         options_label = window.t(options_key)
         more_button = Gtk.MenuButton(icon_name="view-more-symbolic")
@@ -598,7 +606,6 @@ class SubscriptionPage(Gtk.Box):
         self.actions = actions
         self.options_button = more_button
         self.options_menu = more_menu
-        self.append(actions)
 
         filter_key = "filter_rss" if kind == "rss" else "filter_podcasts"
         self.filter_entry = Gtk.SearchEntry(placeholder_text=window.t(filter_key))
@@ -616,10 +623,11 @@ class SubscriptionPage(Gtk.Box):
         self.retry_store = wrapping_button(window.t("retry"))
         self.retry_store.connect("clicked", lambda _button: self.reload())
         self.retry_store.set_visible(False)
-        self.body = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12)
-        self.body.set_focusable(False)
-        self.body.set_vexpand(True)
-        self.append(self.body)
+        self.append(self.list_scroll)
+        self.append(self.filter_box)
+        self.append(self.actions)
+        self.append(self.empty)
+        self.append(self.retry_store)
         self.reload()
 
     def reload(self) -> None:
@@ -634,24 +642,49 @@ class SubscriptionPage(Gtk.Box):
             button.set_sensitive(available)
         self.retry_store.set_visible(not available)
         self.reflow()
+        self.render()
 
     def reflow(self) -> None:
-        clear_box(self.body)
-        filter_after = bool(self.window.state.get("filter_after_list", False))
-        if not filter_after:
-            self.body.append(self.filter_box)
-        self.body.append(self.list_scroll)
-        if filter_after:
-            self.body.append(self.filter_box)
-        self.body.append(self.empty)
-        self.body.append(self.retry_store)
-        self.render()
+        filter_after = self.window.state.get("filter_after_list", True)
+        self.reorder_child_after(
+            self.filter_box, self.list_scroll if filter_after else self.title
+        )
+
+    def do_focus(self, direction: Gtk.DirectionType) -> bool:
+        # Even with the filter displayed above the list, Tab enters the list
+        # first. Let GTK handle navigation within each row and control.
+        if direction not in (Gtk.DirectionType.TAB_FORWARD, Gtk.DirectionType.TAB_BACKWARD):
+            return Gtk.Box.do_focus(self, direction)
+        groups = [
+            self.list_scroll, self.filter_box, self.actions, self.empty, self.retry_store
+        ]
+        if direction == Gtk.DirectionType.TAB_BACKWARD:
+            groups.reverse()
+        current = self.get_focus_child()
+        start = groups.index(current) if current in groups else 0
+        return any(
+            group.get_visible() and group.child_focus(direction)
+            for group in groups[start:]
+        )
 
     def render(self, focus_url: str | None = None) -> None:
         clear_list(self.list_box)
+        # With no subscriptions, take Tab straight to the menu for adding one.
+        # A filter without matches must remain reachable so it can be cleared.
+        self.filter_box.set_visible(bool(self.items))
+        if self.default_button is not None:
+            self.default_button.set_sensitive(bool(self.items))
         if self.store_error is not None:
             self.list_scroll.set_visible(False)
             self.empty.set_status(self.window.t("store_unavailable"))
+            return
+        if not self.items:
+            if self.filter_entry.get_text():
+                self.filter_entry.set_text("")
+            self.list_scroll.set_visible(False)
+            self.empty.set_status(self.window.t(
+                "no_feeds" if self.kind == "rss" else "no_podcasts"
+            ))
             return
         visible = self._visible_items()
         show_all = self._shows_all()
@@ -807,7 +840,9 @@ class SubscriptionPage(Gtk.Box):
                 )
                 self.render(focus_url=successor.url if successor is not None else None)
                 if successor is None:
-                    focus_later(self.filter_entry)
+                    focus_later(
+                        self.filter_entry if self.items else self.options_button
+                    )
                 self.window.toast(self.window.t("deleted"))
             except Exception:
                 alert(self.window, self.window.t("error"), self.window.t("save_error"))
@@ -1958,6 +1993,7 @@ def has_unknown_audio_description(station: Any, entry: Any) -> bool:
 class ProgramWindow(FormWindow):
     def __init__(self, parent: MainWindow, station: Any, selected_date: Date) -> None:
         super().__init__(parent, parent.t("guide"), parent.t("back"), width=840, height=700)
+        bind_backspace(self, self.close)
         self.parent_window = parent
         self.station = station
         self.selected_date = selected_date
@@ -2086,14 +2122,16 @@ class ProgramWindow(FormWindow):
         self._schedule_refresh(now_millis)
 
     def _open_program(self, item: Any) -> None:
-        ProgramDetailWindow(
+        detail = ProgramDetailWindow(
             self.parent_window,
             item,
             audio_description_unknown=has_unknown_audio_description(
                 self.station,
                 item,
             ),
-        ).present()
+        )
+        detail.set_transient_for(self)
+        detail.present()
 
     def _update_program_row(
         self,
@@ -2185,6 +2223,7 @@ class ProgramDetailWindow(FormWindow):
         audio_description_unknown: bool = False,
     ) -> None:
         super().__init__(parent, parent.t("program_details"), parent.t("back"), height=560)
+        bind_backspace(self, self.close)
         self.content.append(heading(program_title(entry, parent.t)))
         times = "–".join(value for value in (_guide_time(entry, "start"), _guide_time(entry, "end")) if value)
         details: list[str] = []
@@ -2251,7 +2290,7 @@ class SettingsPage(Gtk.ScrolledWindow):
             self.language.set_selected(0)
         self.language.connect("notify::selected", self._language_changed)
         body.append(labelled(window.t("language_mnemonic"), self.language))
-        filter_after = wrapping_check_button(window.t("filter_after"), active=bool(window.state.get("filter_after_list", False)))
+        filter_after = wrapping_check_button(window.t("filter_after"), active=bool(window.state.get("filter_after_list", True)))
         filter_after.connect("toggled", lambda button: self._set("filter_after_list", button.get_active()))
         body.append(filter_after)
         background_enabled = bool(

@@ -20,6 +20,11 @@
   </developer>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="1.8.3" date="2027-01-02" type="development">
+      <description>
+        <p>Press Tab to reach RSS feeds or podcasts from their tab. Use Backspace to return from programme details or TV and radio listings.</p>
+      </description>
+    </release>
     <release version="1.8.2" date="2027-01-01" type="stable">
       <description>
         <p>Combines the shared catalogue and All views with station updates, preserved podcast names, localized errors and accessible playback controls.</p>

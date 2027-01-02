@@ -1,7 +1,7 @@
 %{!?arss_release:%global arss_release 1}
 
 Name:           arss
-Version:        1.8.2
+Version:        1.8.3
 Release:        %{arss_release}%{?dist}
 Summary:        Accessible GTK 4 feed, podcast, and programme reader
 
@@ -79,6 +79,9 @@ systemd-analyze verify redhat-linux-build/arss-monitor@.service data/arss-monito
 %doc %{_datadir}/doc/arss-linux/desktop-integration.md
 
 %changelog
+* Sat Jan 02 2027 Codex <codex@localhost> - 1.8.3-1
+- Focus subscription lists on Tab and go back with Backspace in the guide
+
 * Fri Jan 01 2027 Codex <codex@localhost> - 1.8.2-1
 - Combine accessible All views and shared listings with the import and playback fixes
 
