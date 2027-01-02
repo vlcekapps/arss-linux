@@ -68,8 +68,10 @@ from .gtk_helpers import (
     update_list_item,
     wrapping_button,
     wrapping_check_button,
+    wrapping_dropdown,
 )
 from .i18n import Translator
+from .world_tv import country_choices, selected_country, world_stations
 from .mpris import MprisService
 from .models import FeedArticle, FeedSubscription, ParsedFeed
 from .opml import (
@@ -1750,6 +1752,15 @@ class GuidePage(Gtk.ScrolledWindow):
         self.medium.set_selected(selected_medium)
         self.medium.connect("notify::selected", self._medium_changed)
         body.append(labelled(f"_{window.t('medium')}", self.medium))
+        countries = country_choices(window.t.language)
+        self.country_codes = [code for code, _ in countries]
+        self.tv_country = selected_country(window.state.get("guide_tv_country"), window.t.language)
+        self.country = wrapping_dropdown(Gtk.StringList.new([name for _, name in countries]))
+        self.country.set_selected(self.country_codes.index(self.tv_country))
+        self.country.connect("notify::selected", self._country_changed)
+        self.country_field = labelled(f"_{window.t('country')}", self.country)
+        self.country_field.set_visible(selected_medium == 0)
+        body.append(self.country_field)
         station_search_hint = window.t("station_search_hint")
         self.station_search = Gtk.SearchEntry(
             placeholder_text=station_search_hint,
@@ -1765,11 +1776,12 @@ class GuidePage(Gtk.ScrolledWindow):
                 self.station_search,
             )
         )
-        self.station = Gtk.DropDown()
+        self.station = wrapping_dropdown()
         self.station.connect("notify::selected", self._station_changed)
         self.station.set_sensitive(False)
         body.append(labelled(f"_{window.t('station')}", self.station))
-        self.date = Gtk.Entry(text=current_guide_date().isoformat(), activates_default=True)
+        self._default_date = self._today()
+        self.date = Gtk.Entry(text=self._default_date, activates_default=True)
         self.date.set_input_purpose(Gtk.InputPurpose.FREE_FORM)
         body.append(
             labelled(
@@ -1787,7 +1799,8 @@ class GuidePage(Gtk.ScrolledWindow):
         body.append(self.busy)
         self.status = LiveStatus()
         body.append(self.status)
-        body.append(description(window.t("guide_source_note")))
+        self.source_note = description("")
+        body.append(self.source_note)
         self.connect("map", self._mapped)
         self.connect("unmap", self._unmapped)
 
@@ -1805,13 +1818,36 @@ class GuidePage(Gtk.ScrolledWindow):
     def _medium_changed(self, *_args: object) -> None:
         value = self._medium_value()
         self.window.state.set("guide_medium", value)
+        self.country_field.set_visible(value == "television")
+        self._change_catalogue()
+
+    def _country_changed(self, dropdown: Gtk.DropDown, *_args: object) -> None:
+        index = dropdown.get_selected()
+        if index >= len(self.country_codes):
+            return
+        self.tv_country = self.country_codes[index]
+        self.window.state.set("guide_tv_country", self.tv_country)
+        self._change_catalogue()
+
+    def _international(self) -> bool:
+        return self._medium_value() == "television" and self.tv_country != "CZ"
+
+    def _today(self) -> str:
+        return (Date.today() if self._international() else current_guide_date()).isoformat()
+
+    def _station_key(self) -> str:
+        # Keep the existing Czech TV and radio preferences across upgrades.
+        if self._international():
+            return f"guide_television_station_id_{self.tv_country}"
+        return f"guide_{self._medium_value()}_station_id"
+
+    def _change_catalogue(self) -> None:
         if self.station_search.get_text():
             self.station_search.set_text("")
         self._load_stations()
 
     def _station_search_changed(self, *_args: object) -> None:
-        key = f"guide_{self._medium_value()}_station_id"
-        self._render_station_model(self.window.state.get(key))
+        self._render_station_model(self.window.state.get(self._station_key()))
 
     def _render_station_model(self, wanted_id: object = None) -> None:
         query = self.station_search.get_text()
@@ -1846,6 +1882,12 @@ class GuidePage(Gtk.ScrolledWindow):
 
     def _load_stations(self) -> None:
         medium = self._medium_value()
+        if self.date.get_text() == self._default_date:
+            self._default_date = self._today()
+            self.date.set_text(self._default_date)
+        self.source_note.set_text(self.window.t(
+            "world_guide_note" if self._international() else "guide_source_note"
+        ))
         self._station_request += 1
         request = self._station_request
         self._all_stations = []
@@ -1856,6 +1898,12 @@ class GuidePage(Gtk.ScrolledWindow):
         self.show.set_sensitive(False)
         set_invalid(self.station, False)
         self.status.set_status("", announce=False)
+        if self._international():
+            self.busy.stop()
+            self._all_stations = world_stations(self.tv_country)
+            self._render_station_model(self.window.state.get(self._station_key()))
+            self.station_search.set_sensitive(True)
+            return
         self.busy.start(self.window.t("loading"))
 
         def loaded(stations: list[Any]) -> None:
@@ -1867,7 +1915,7 @@ class GuidePage(Gtk.ScrolledWindow):
                 GuideMedium(medium),
             )
             self._all_stations = ordered_stations
-            wanted_key = f"guide_{medium}_station_id"
+            wanted_key = self._station_key()
             wanted = self.window.state.get(wanted_key)
             stable_wanted = (
                 canonical_station_id(wanted)
@@ -1908,7 +1956,7 @@ class GuidePage(Gtk.ScrolledWindow):
         station_id = str(getattr(self.stations[index], "id", "")).strip()
         if not station_id:
             return
-        key = f"guide_{self._medium_value()}_station_id"
+        key = self._station_key()
         if self.window.state.get(key) != station_id:
             self.window.state.set(key, station_id)
 
@@ -2210,7 +2258,8 @@ def _guide_time(entry: Any, field: str) -> str:
         from datetime import datetime
         from zoneinfo import ZoneInfo
 
-        return datetime.fromtimestamp(float(millis) / 1000.0, ZoneInfo("Europe/Prague")).strftime("%H:%M")
+        zone = None if getattr(entry, "local_time", False) else ZoneInfo("Europe/Prague")
+        return datetime.fromtimestamp(float(millis) / 1000.0, zone).strftime("%H:%M")
     return ""
 
 

@@ -1236,6 +1236,13 @@ def inspect_guide_fixture(environment: dict[str, str]) -> None:
             raise AssertionError(
                 f"The initial station selection was not exposed: {details}"
             ) from error
+        if not any(
+            safe_role(node) is Atspi.Role.COMBO_BOX
+            and safe_name(node) in {"Country", "Země"}
+            and selected_value_text(node) in {"Czech Republic", "Česká republika"}
+            for node in initial_nodes
+        ):
+            raise AssertionError("The TV country selector or its selected value is missing")
         initial_station = next(
             node
             for node in initial_nodes

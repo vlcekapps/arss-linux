@@ -42,6 +42,27 @@ def _enable_control_label_reflow(
     visit(control)
 
 
+def wrapping_dropdown(model: Gtk.StringList | None = None) -> Gtk.DropDown:
+    """Keep the native popup and allow a long selected name to wrap."""
+
+    def setup(_factory: Gtk.SignalListItemFactory, item: Gtk.ListItem) -> None:
+        item.set_focusable(False)
+        label = Gtk.Label(xalign=0)
+        _enable_label_reflow(label)
+        item.set_child(label)
+
+    def bind(_factory: Gtk.SignalListItemFactory, item: Gtk.ListItem) -> None:
+        item.get_child().set_text(item.get_item().get_string())
+
+    dropdown = Gtk.DropDown(model=model)
+    dropdown.set_list_factory(dropdown.get_factory())
+    factory = Gtk.SignalListItemFactory()
+    factory.connect("setup", setup)
+    factory.connect("bind", bind)
+    dropdown.set_factory(factory)
+    return dropdown
+
+
 def wrapping_button(label: str, **properties: object) -> Gtk.Button:
     """Create a native button whose visible label can reflow at large text."""
 

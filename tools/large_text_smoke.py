@@ -143,6 +143,13 @@ class LargeTextApplication(Adw.Application):
                     minimum_width(page),
                 )
             assert minimum_width(main.page_switcher) <= MAX_REFLOW_WIDTH
+            guide = main.guide_page
+            assert guide.tv_country == ("CZ" if self.language == "cs" else "GB")
+            for country in ("ZA", "CA"):
+                guide.country.set_selected(guide.country_codes.index(country))
+                longest = max(range(len(guide.stations)), key=lambda i: len(guide.stations[i].name))
+                guide.station.set_selected(longest)
+                assert minimum_width(guide) <= MAX_REFLOW_WIDTH, (self.language, country)
 
             tabs = main.page_tabs()
             assert len(tabs) == len(main._page_labels) == 4

@@ -18,6 +18,7 @@ from arss.ui import (
     PlayerWindow,
     SettingsPage,
     SubscriptionPage,
+    _guide_time,
     application_version,
     current_guide_date,
     feed_item_title,
@@ -50,6 +51,13 @@ class UiHelperTest(unittest.TestCase):
         )
         self.assertEqual(date(2026, 1, 2), current_guide_date(instant))
 
+    def test_guide_times_follow_the_clock_used_to_select_the_day(self) -> None:
+        instant = datetime(2026, 1, 1, 23, 30, tzinfo=timezone.utc)
+        entry = SimpleNamespace(start_millis=int(instant.timestamp() * 1000))
+        self.assertEqual("00:30", _guide_time(entry, "start"))
+        entry.local_time = True
+        self.assertEqual(instant.astimezone().strftime("%H:%M"), _guide_time(entry, "start"))
+
     def test_blank_item_and_programme_titles_have_localized_fallbacks(self) -> None:
         blank = FeedArticle("  ", "https://example.test/item")
         self.assertEqual(
@@ -66,7 +74,7 @@ class UiHelperTest(unittest.TestCase):
         )
 
     def test_version_fallback_uses_the_installed_package_version(self) -> None:
-        self.assertEqual("1.8.3", application_version(SimpleNamespace()))
+        self.assertEqual("1.9.0", application_version(SimpleNamespace()))
         self.assertEqual(
             "custom",
             application_version(SimpleNamespace(version="custom")),
@@ -347,7 +355,7 @@ class UiHelperTest(unittest.TestCase):
                 SimpleNamespace(id="sms:Oneplay Sport 1", name="Oneplay Sport 1"),
                 SimpleNamespace(id="sms:Oneplay Sport MD10", name="Oneplay Sport MD10"),
             ],
-            _medium_value=lambda: "television",
+            _station_key=lambda: "guide_television_station_id",
             window=SimpleNamespace(state=state),
         )
         dropdown = SimpleNamespace(get_selected=lambda: 1)
@@ -365,7 +373,7 @@ class UiHelperTest(unittest.TestCase):
         state.set.assert_not_called()
 
         page._station_updating = False
-        page._medium_value = lambda: "radio"
+        page._station_key = lambda: "guide_radio_station_id"
         page.stations = [SimpleNamespace(id="rozhlas:radiozurnal")]
         GuidePage._station_changed(
             page,

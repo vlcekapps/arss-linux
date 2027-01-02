@@ -7,8 +7,8 @@
   <metadata_license>CC0-1.0</metadata_license>
   <project_license>GPL-3.0-or-later</project_license>
   <description>
-    <p>ARSS reads RSS and Atom feeds, plays podcasts and shows Czech television and radio schedules using a keyboard- and screen-reader-accessible GTK 4 interface.</p>
-    <p xml:lang="cs">ARSS čte RSS a Atom kanály, přehrává podcasty a zobrazuje český televizní a rozhlasový program v rozhraní GTK 4 přístupném z klávesnice i čtečky obrazovky.</p>
+    <p>ARSS reads RSS and Atom feeds, plays podcasts and shows international television and Czech radio schedules using a keyboard- and screen-reader-accessible GTK 4 interface.</p>
+    <p xml:lang="cs">ARSS čte RSS a Atom kanály, přehrává podcasty a zobrazuje televizní program pro 27 zemí a český rozhlasový program v rozhraní GTK 4 přístupném z klávesnice i čtečky obrazovky.</p>
   </description>
   <launchable type="desktop-id">cz.pvlcek.arss.desktop</launchable>
   <provides>
@@ -20,9 +20,9 @@
   </developer>
   <content_rating type="oars-1.1"/>
   <releases>
-    <release version="1.8.3" date="2027-01-02" type="development">
+    <release version="1.9.0" date="2027-01-02" type="development">
       <description>
-        <p>Press Tab to reach RSS feeds or podcasts from their tab. Use Backspace to return from programme details or TV and radio listings.</p>
+        <p>Choose a TV country and remember the last station in each of 27 countries. Press Tab to reach RSS feeds or podcasts from their tab. Use Backspace to return from programme details or TV and radio listings.</p>
       </description>
     </release>
     <release version="1.8.2" date="2027-01-01" type="stable">

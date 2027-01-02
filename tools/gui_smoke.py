@@ -586,6 +586,25 @@ class SmokeApplication(Adw.Application):
             self.windows[2].present()
             self.windows[5].present()
             main.select_page("guide")
+            guide = main.guide_page
+            assert guide.country.get_accessible_role() == Gtk.AccessibleRole.COMBO_BOX
+            assert guide.tv_country == "GB" and len(guide.stations) == 10
+            assert guide.stations[0].name == "BBC One"
+            guide.station.set_selected(1)
+            guide.station_search.set_text("bbc1")
+            guide._station_search_changed()
+            assert [s.name for s in guide.stations] == ["BBC One"]
+            guide.country.set_selected(guide.country_codes.index("DE"))
+            assert guide.station_search.get_text() == ""
+            assert guide.stations[0].name == "Das Erste (ARD)"
+            guide.medium.set_selected(1)
+            assert not guide.country_field.get_visible()
+            guide.medium.set_selected(0)
+            assert guide.country_field.get_visible() and guide.tv_country == "DE"
+            guide.country.set_selected(guide.country_codes.index("GB"))
+            assert guide.stations[guide.station.get_selected()].name == "BBC Two"
+            guide.country.set_selected(guide.country_codes.index("CZ"))
+            assert main.state.get("guide_tv_country") == "CZ"
             GLib.timeout_add(700, self.finish)
         except BaseException:
             traceback.print_exc()

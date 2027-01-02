@@ -1,6 +1,6 @@
 # ARSS pro Linux
 
-ARSS je nativní a přístupná aplikace GTK 4 pro RSS, Atom, podcasty a český
+ARSS je nativní a přístupná aplikace GTK 4 pro RSS, Atom, podcasty a
 televizní a rozhlasový program. Linuxový port používá Python 3, PyGObject,
 libadwaitu a GStreamer. Články vždy otevírá ve výchozím webovém prohlížeči;
 podcastové epizody přehrává uvnitř aplikace.
@@ -13,6 +13,39 @@ podcastové katalogy, TV/rozhlasový program, interní přehrávač a oznámení
 položek. Uživatelská data jsou v
 `$XDG_DATA_HOME/arss`, nastavení v `$XDG_CONFIG_HOME/arss` a omezené checkpointy
 automatických kontrol v `$XDG_STATE_HOME/arss`.
+
+## Televizní program podle země
+
+Na kartě **TV program** (`Alt+3`) vyberte televizi a pak v poli **Země**
+zvolte zemi. V češtině začínáte Českou republikou, v angličtině Spojeným
+královstvím. ARSS si zapamatuje změnu země i poslední vybranou stanici
+pro každou zemi. Při změně země se smaže text filtru. U rozhlasu se pole
+Země nezobrazuje.
+
+Český program zachovává původní katalog a pražský čas. Pro dalších
+26 zemí je k dispozici vždy deset stanic. Jde o výběr podle dostupnosti
+programu. Názvy pořadů a popisy zůstávají v jazyce zdroje.
+
+- V Evropě lze vybrat Francii, Irsko, Itálii, Německo, Nizozemí,
+  Polsko, Portugalsko, Spojené království, Španělsko a Švédsko.
+- V Americe jsou dostupné Argentina, Brazílie, Chile, Kanada, Mexiko a Spojené státy.
+- V Asii jsou dostupné Indie, Indonésie, Japonsko, Jižní Korea, Singapur a Turecko.
+- Dále lze vybrat Austrálii, Egypt, Jihoafrickou republiku a Nový Zéland.
+
+U zahraničních stanic zadávejte datum podle **místního času počítače**.
+V tomto čase se zobrazují i pořady, včetně těch, které začaly před půlnocí.
+Po volbě **Zobrazit program** stáhne ARSS přes HTTPS soubor XMLTV pro
+vybranou zemi z [Open-EPG](https://www.open-epg.com/app/guides.php).
+Pro USA může mít soubor přes 40 MB. Nabídka termínů se podle stanice liší.
+Pokud den nemá program, zkuste dnešní datum.
+
+V souladu s [doporučením zdroje](https://www.open-epg.com/app/page.php?p=faq)
+se po úspěšném načtení používají po zbytek dne uložená data. Do
+`$XDG_CACHE_HOME/arss/open-epg` (obvykle `~/.cache/arss/open-epg`) se ukládají
+jen programy deseti vybraných stanic. Při výpadku připojení lze využít
+i starší data, pokud obsahují pořady pro požadované datum.
+
+## České zdroje
 
 Program stanic Nova Sport 3 až 6 a Oneplay Sport 1 až 4 načítá ARSS
 ze služby TV Seznam. Pokud služba nevrátí použitelný program, ARSS
@@ -125,11 +158,15 @@ oznámení nadále aktivuje běžnou grafickou aplikaci přes D-Bus.
 
 ## Sona Linux
 
-V katalogu Sony je ARSS pod názvem `arss`. Vývojová verze 1.8.3 v této větvi
+V katalogu Sony je ARSS pod názvem `arss`. Vývojová verze 1.9.0 v této větvi
 je určená k testování. Běžná instalace ze Správce Sony používá verzi
 schválenou v katalogu. Pro vyzkoušení klávesnice přejděte na kartu RSS
 nebo Podcasty a stiskněte `Tab`. V programu televize nebo rozhlasu otevřete
 pořad a klávesou `Backspace` se vraťte na jeho řádek.
+Pro zkoušku zahraničního programu zvolte Spojené království, do pole
+Hledat stanici napište `BBC 2` a otevřete dnešní program BBC Two.
+Před spuštěním vývojového sestavení ukončete ostatní okna ARSS pomocí
+`Ctrl+Q`. Obě sestavení používají stejný uživatelský profil.
 
 ## RPM pro Fedoru 44 a 45
 
@@ -190,7 +227,7 @@ ARSS_RPM_RELEASE=3 ./tools/build-rpm.sh
 ```
 
 Jiné umístění výsledků lze pro oba skripty zvolit pomocí `ARSS_RPM_OUTPUT`.
-Výchozí `SOURCE_DATE_EPOCH` odpovídá datu sestavení vývojové verze 1.8.3. Při změně verze
+Výchozí `SOURCE_DATE_EPOCH` odpovídá datu sestavení vývojové verze 1.9.0. Při změně verze
 jej aktualizujte spolu s datem vydání. Normalizovaný zdrojový archiv lze
 porovnat mezi sestaveními. Výsledná RPM mají vlastní kontrolní součty.
 
@@ -221,7 +258,8 @@ strom, ovládání, české i anglické rozložení a zvětšený text.
 
 ## Společný kontrakt platforem
 
-Katalog televizních a rozhlasových stanic už není zapsán přímo v Pythonu.
+Český katalog televizních a rozhlasových stanic je součástí společného kontraktu.
+Výběr zahraničních stanic pro Linux je samostatně v `arss/data/world_tv.json`.
 Linux načítá ověřenou vendored kopii jazykově neutrálního ARSS Contractu,
 zachovává stabilní ID napříč platformami a při prvním použití bezpečně migruje
 starší providerová ID. Aktualizační nástroj nepoužívá submoduly ani síť a

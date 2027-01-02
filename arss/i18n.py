@@ -133,6 +133,7 @@ MESSAGES: dict[str, dict[str, str]] = {
         "television": "Televize",
         "radio": "Rozhlas",
         "medium": "Médium",
+        "country": "Země",
         "station": "Stanice",
         "station_search": "Hledat stanici",
         "station_search_hint": "Název nebo alias stanice",
@@ -142,9 +143,12 @@ MESSAGES: dict[str, dict[str, str]] = {
         "no_station": "Vyberte dostupnou stanici.",
         "show_program": "Zobrazit program",
         "guide_intro": (
-            "Vyberte médium, stanici a datum. Stanice jsou seřazené podle "
-            "společného katalogu a lze je filtrovat podle názvu nebo aliasu. "
-            "Každý pořad je jediný přístupný řádek."
+            "Vyberte televizi nebo rádio. U televize zvolte také zemi. "
+            "Potom vyberte stanici a datum."
+        ),
+        "world_guide_note": (
+            "Program na nejbližší dny poskytuje Open-EPG. "
+            "Datum a časy se řídí místním časem počítače."
         ),
         "guide_source_note": "Data poskytují Česká televize, Centrum.cz, Český rozhlas, TV Seznam a SMS.cz.",
         "program_heading": "{station} — {date}",
@@ -253,7 +257,9 @@ MESSAGES: dict[str, dict[str, str]] = {
             "pokračuje i při přechodu do jiného okna a skončí zavřením "
             "přehrávače nebo ARSS. V TV programu vyberte "
             "televizi nebo rádio, stanici a datum ve formátu RRRR-MM-DD. "
-            "Stanice jsou seřazené podle společného katalogu. Do pole Hledat "
+            "U televize vyberte také zemi. ARSS si pro každou zemi pamatuje "
+            "poslední stanici. Zahraniční program se zobrazuje v místním čase "
+            "počítače, český v pražském čase. Do pole Hledat "
             "stanici napište začátky slov z názvu nebo aliasu a z výsledků "
             "vyberte požadovanou stanici. Potom zvolte Zobrazit program a aktivací pořadu "
             "otevřete jeho podrobnosti. Klávesou Backspace se z podrobností vrátíte "
@@ -406,6 +412,7 @@ MESSAGES: dict[str, dict[str, str]] = {
         "television": "Television",
         "radio": "Radio",
         "medium": "Medium",
+        "country": "Country",
         "station": "Station",
         "station_search": "Search stations",
         "station_search_hint": "Station name or alias",
@@ -415,9 +422,12 @@ MESSAGES: dict[str, dict[str, str]] = {
         "no_station": "Select an available station.",
         "show_program": "Show programme",
         "guide_intro": (
-            "Choose a medium, station and date. Stations follow the shared "
-            "catalogue order and can be filtered by name or alias. Every "
-            "programme is one accessible row."
+            "Choose television or radio. For television, choose a country. "
+            "Then select a station and date."
+        ),
+        "world_guide_note": (
+            "Open-EPG provides listings for the next few days. "
+            "Dates and times use your computer’s local time."
         ),
         "guide_source_note": "Data is provided by Czech Television, Centrum.cz, Czech Radio, TV Seznam and SMS.cz.",
         "program_heading": "{station} — {date}",
@@ -525,8 +535,10 @@ MESSAGES: dict[str, dict[str, str]] = {
             "to 2×. Playback "
             "continues when you switch to another window and stops when the "
             "player or ARSS closes. In TV guide, choose television "
-            "or radio, a station and a date in YYYY-MM-DD format. Television "
-            "stations follow the shared catalogue order. In Search stations, "
+            "or radio, a station and a date in YYYY-MM-DD format. For television, "
+            "choose a country. ARSS remembers your last station in each country. "
+            "International listings use your computer’s local time. Czech "
+            "stations use Prague time and follow the shared catalogue order. In Search stations, "
             "type word prefixes from a station name or alias, then choose the "
             "wanted station from the results. Then "
             "select Show programme and activate a programme to open its details. "

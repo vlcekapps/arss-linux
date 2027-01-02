@@ -230,7 +230,7 @@ class JsonPreferences:
         if len(payload) > MAXIMUM_PREFERENCES_BYTES:
             raise PreferencesError("Preferences file exceeds its byte limit")
         with _STORAGE_LOCK:
-            _atomic_write(self.path, payload)
+            atomic_write(self.path, payload)
 
     def get(self, key: str, default: object | None = None) -> object | None:
         return self.load().get(key, default)
@@ -394,7 +394,7 @@ class SubscriptionStore:
         except OpmlError as error:
             raise StorageWriteError(f"Could not serialize {self.path}") from error
         with _STORAGE_LOCK:
-            _atomic_write(self.path, payload)
+            atomic_write(self.path, payload)
 
 
 class FeedStore(SubscriptionStore):
@@ -492,7 +492,7 @@ def initial_rss_feeds(
     return CZECH_INITIAL_FEEDS if effective == LANGUAGE_CZECH else ENGLISH_INITIAL_FEEDS
 
 
-def _atomic_write(path: Path, payload: bytes) -> None:
+def atomic_write(path: Path, payload: bytes) -> None:
     """Durably replace ``path`` using a same-directory temporary file."""
 
     try:

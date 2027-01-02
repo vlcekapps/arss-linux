@@ -385,6 +385,7 @@ class GuideProgramEntry:
     audio_description_known: bool = False
     program_url: str | None = None
     archive_url: str | None = None
+    local_time: bool = False
 
     def __post_init__(self) -> None:
         if not self.id.strip():
