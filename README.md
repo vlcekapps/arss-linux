@@ -16,11 +16,16 @@ automatických kontrol v `$XDG_STATE_HOME/arss`.
 
 ## Televizní program podle země
 
-Na kartě **TV program** (`Alt+3`) vyberte televizi a pak v poli **Země**
-zvolte zemi. V češtině začínáte Českou republikou, v angličtině Spojeným
+Na kartě **TV program** (`Alt+3`) vyberte televizi a pak tlačítkem **Země**
+otevřete nabídku zemí. V češtině začínáte Českou republikou, v angličtině Spojeným
 královstvím. ARSS si zapamatuje změnu země i poslední vybranou stanici
-pro každou zemi. Při změně země se smaže text filtru. U rozhlasu se pole
-Země nezobrazuje.
+pro každou zemi. Při změně země se smaže text filtru. U rozhlasu se
+nabídka zemí nezobrazuje.
+
+Tlačítka **Země** a **Stanice** uvádějí aktuální hodnotu. Mezerníkem
+nebo Enterem otevřete nabídku rovnou na této položce. Šipkami procházejte
+názvy, klávesami Home a End přejděte na začátek nebo konec. Enter nebo
+mezerník volbu potvrdí. Escape zavře nabídku beze změny.
 
 Český program zachovává původní katalog a pražský čas. Pro dalších
 26 zemí je k dispozici vždy deset stanic. Jde o výběr podle dostupnosti
@@ -296,12 +301,11 @@ Podržení klávesy provede jen jeden krok. V textových polích `Backspace`
 dál maže znaky.
 
 GTK 4.20 je minimem mimo jiné proto, že od této verze standardní
-`Gtk.DropDown` zveřejňuje asistivním technologiím vybranou položku a textovou
-  hodnotu bez vlastní, neúplné implementace. Před seznamem stanic je standardní
-  `Gtk.SearchEntry`, která filtruje standardní `Gtk.DropDown` podle názvů i
-  kontraktových aliasů. Používá přesnou společnou normalizaci NFKD, case-folding,
-  prefixy slov a shodu celé normalizované podřetězcové fráze. Klávesová cesta je
-  Tab do vyhledávání, zadání výrazu, Tab do seznamu a Enter pro potvrzení.
+`Gtk.DropDown` u volby média zpřístupňuje čtečce vybranou hodnotu.
+Země a stanice používají `Gtk.MenuButton` s pojmenovanými položkami nabídky.
+Šipky přesouvají pouze fokus, takže čtečka při procházení nedostává opakovaná
+hlášení o změně výběru. Pole **Hledat stanici** filtruje nabídku podle
+názvů a aliasů. Zadejte třeba `nova spo` a Tabem přejděte na tlačítko Stanice.
 
 - pouze standardní GTK ovládací prvky a explicitní role AT-SPI;
 - viditelné textové akce, žádná funkce dostupná jen gestem nebo ikonou;

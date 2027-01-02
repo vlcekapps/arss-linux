@@ -46,6 +46,7 @@ from .guide import (
 from .gtk_helpers import (
     AccessibleMenuPopover,
     BusyBlock,
+    ChoiceMenu,
     FormWindow,
     LiveStatus,
     PresentationLabel,
@@ -68,7 +69,6 @@ from .gtk_helpers import (
     update_list_item,
     wrapping_button,
     wrapping_check_button,
-    wrapping_dropdown,
 )
 from .i18n import Translator
 from .world_tv import country_choices, selected_country, world_stations
@@ -1735,7 +1735,6 @@ class GuidePage(Gtk.ScrolledWindow):
         self.window = window
         self.stations: list[Any] = []
         self._all_stations: list[Any] = []
-        self._station_updating = False
         self._station_request = 0
         self.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
         body = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12)
@@ -1755,12 +1754,10 @@ class GuidePage(Gtk.ScrolledWindow):
         countries = country_choices(window.t.language)
         self.country_codes = [code for code, _ in countries]
         self.tv_country = selected_country(window.state.get("guide_tv_country"), window.t.language)
-        self.country = wrapping_dropdown(Gtk.StringList.new([name for _, name in countries]))
-        self.country.set_selected(self.country_codes.index(self.tv_country))
-        self.country.connect("notify::selected", self._country_changed)
-        self.country_field = labelled(f"_{window.t('country')}", self.country)
-        self.country_field.set_visible(selected_medium == 0)
-        body.append(self.country_field)
+        self.country = ChoiceMenu(window.t("country"), self._choose_country)
+        self.country.set_choices([name for _, name in countries], self.country_codes.index(self.tv_country))
+        self.country.opener.set_visible(selected_medium == 0)
+        body.append(self.country.opener)
         station_search_hint = window.t("station_search_hint")
         self.station_search = Gtk.SearchEntry(
             placeholder_text=station_search_hint,
@@ -1776,10 +1773,8 @@ class GuidePage(Gtk.ScrolledWindow):
                 self.station_search,
             )
         )
-        self.station = wrapping_dropdown()
-        self.station.connect("notify::selected", self._station_changed)
-        self.station.set_sensitive(False)
-        body.append(labelled(f"_{window.t('station')}", self.station))
+        self.station = ChoiceMenu(window.t("station"), self._station_changed)
+        body.append(self.station.opener)
         self._default_date = self._today()
         self.date = Gtk.Entry(text=self._default_date, activates_default=True)
         self.date.set_input_purpose(Gtk.InputPurpose.FREE_FORM)
@@ -1818,14 +1813,14 @@ class GuidePage(Gtk.ScrolledWindow):
     def _medium_changed(self, *_args: object) -> None:
         value = self._medium_value()
         self.window.state.set("guide_medium", value)
-        self.country_field.set_visible(value == "television")
+        self.country.opener.set_visible(value == "television")
         self._change_catalogue()
 
-    def _country_changed(self, dropdown: Gtk.DropDown, *_args: object) -> None:
-        index = dropdown.get_selected()
-        if index >= len(self.country_codes):
+    def _choose_country(self, index: int) -> None:
+        code = self.country_codes[index]
+        if code == self.tv_country:
             return
-        self.tv_country = self.country_codes[index]
+        self.tv_country = code
         self.window.state.set("guide_tv_country", self.tv_country)
         self._change_catalogue()
 
@@ -1857,27 +1852,11 @@ class GuidePage(Gtk.ScrolledWindow):
             if station_matches_search(query, station)
         ]
         self.stations = visible
-        # Replacing the list during a search temporarily selects the first
-        # row. Only a user choice should replace the saved station.
-        self._station_updating = True
-        try:
-            self.station.set_model(
-                Gtk.StringList.new([station.name for station in visible])
-            )
-            index = next(
-                (
-                    position
-                    for position, station in enumerate(visible)
-                    if station.id == wanted_id
-                ),
-                0,
-            )
-            self.station.set_selected(
-                index if visible else Gtk.INVALID_LIST_POSITION
-            )
-        finally:
-            self._station_updating = False
-        self.station.set_sensitive(bool(visible))
+        index = next(
+            (position for position, station in enumerate(visible) if station.id == wanted_id),
+            0,
+        )
+        self.station.set_choices([station.name for station in visible], index)
         self.show.set_sensitive(bool(visible))
 
     def _load_stations(self) -> None:
@@ -1892,11 +1871,10 @@ class GuidePage(Gtk.ScrolledWindow):
         request = self._station_request
         self._all_stations = []
         self.stations = []
-        self.station.set_model(Gtk.StringList.new([]))
+        self.station.set_choices([])
         self.station_search.set_sensitive(False)
-        self.station.set_sensitive(False)
         self.show.set_sensitive(False)
-        set_invalid(self.station, False)
+        set_invalid(self.station.opener, False)
         self.status.set_status("", announce=False)
         if self._international():
             self.busy.stop()
@@ -1935,9 +1913,8 @@ class GuidePage(Gtk.ScrolledWindow):
             self.busy.stop()
             self.stations = []
             self._all_stations = []
-            self.station.set_model(Gtk.StringList.new([]))
+            self.station.set_choices([])
             self.station_search.set_sensitive(True)
-            self.station.set_sensitive(False)
             self.show.set_sensitive(False)
             self.status.set_status(self.window.t("guide_catalog_error"))
 
@@ -1947,10 +1924,7 @@ class GuidePage(Gtk.ScrolledWindow):
             failed,
         )
 
-    def _station_changed(self, dropdown: Gtk.DropDown, *_args: object) -> None:
-        if self._station_updating:
-            return
-        index = dropdown.get_selected()
+    def _station_changed(self, index: int) -> None:
         if index >= len(self.stations):
             return
         station_id = str(getattr(self.stations[index], "id", "")).strip()
@@ -1965,22 +1939,22 @@ class GuidePage(Gtk.ScrolledWindow):
             selected_date = Date.fromisoformat(self.date.get_text().strip())
         except ValueError:
             set_invalid(self.date, True)
-            set_invalid(self.station, False)
+            set_invalid(self.station.opener, False)
             self.status.set_status(self.window.t("invalid_date"))
             focus_later(self.date)
             return
         set_invalid(self.date, False)
-        index = self.station.get_selected()
+        index = self.station.selected
         if index >= len(self.stations):
-            set_invalid(self.station, True)
+            set_invalid(self.station.opener, True)
             self.status.set_status(self.window.t("no_station"))
-            focus_later(self.station)
+            focus_later(self.station.opener)
             return
-        set_invalid(self.station, False)
+        set_invalid(self.station.opener, False)
         self.status.set_status("", announce=False)
         selected_station = self.stations[index]
-        # Enter can accept the first result without a dropdown change.
-        self._station_changed(self.station)
+        # Enter can accept the first result without opening the menu.
+        self._station_changed(index)
         ProgramWindow(self.window, selected_station, selected_date).present()
 
 

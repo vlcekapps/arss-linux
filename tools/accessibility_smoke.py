@@ -165,6 +165,7 @@ def is_native_menu_button_wrapper(
             }
             or name.startswith("Options: ")
             or name.startswith("Možnosti: ")
+            or name.startswith(("Country, ", "Země, ", "Station, ", "Stanice, "))
         )
     ):
         return False
@@ -1163,6 +1164,50 @@ def inspect_invalid_form(application: Atspi.Accessible) -> None:
         raise AssertionError("Invalid input has no AT-visible textual explanation")
 
 
+def guide_choice_button(nodes: list[Atspi.Accessible], labels: set[str]) -> Atspi.Accessible | None:
+    return next((
+        node for node in nodes
+        if safe_name(node) in labels and safe_action_count(node) > 0
+        and safe_role(node) in {
+            Atspi.Role.TOGGLE_BUTTON, Atspi.Role.PUSH_BUTTON_MENU, Atspi.Role.PUSH_BUTTON,
+        }
+        and node.get_state_set().contains(Atspi.StateType.SENSITIVE)
+    ), None)
+
+
+def inspect_choice_menu(
+    application: Atspi.Accessible, labels: set[str], count: int
+) -> None:
+    """Walking the guide menus must not report selected or unselected rows."""
+
+    nodes = wait_until(application, lambda items: guide_choice_button(items, labels) is not None)
+    button = guide_choice_button(nodes, labels)
+    assert button is not None
+    current = safe_name(button).split(", ", 1)[1]
+    opened = open_popup(application, button, lambda items: any(
+        safe_role(item) is Atspi.Role.MENU_ITEM
+        and safe_name(item) == current
+        and item.get_state_set().contains(Atspi.StateType.FOCUSED)
+        for item in items
+    ))
+    choices = [item for item in opened if safe_role(item) is Atspi.Role.MENU_ITEM]
+    names = {safe_name(item).strip() for item in choices}
+    if len(choices) != count or len(names) != count or "" in names or current not in names:
+        raise AssertionError(f"Expected {count} named guide choices, got {names}")
+    for item in choices:
+        states = item.get_state_set()
+        if not safe_action_count(item) or any(
+            states.contains(state) for state in (Atspi.StateType.SELECTABLE, Atspi.StateType.SELECTED)
+        ):
+            raise AssertionError(f"Guide choice is not a focus-only action: {safe_name(item)}")
+    # Confirm the existing choice to leave the search fixture unchanged.
+    activate(next(item for item in choices if safe_name(item) == current))
+    wait_until(application, lambda items: not any(
+        safe_role(item) is Atspi.Role.MENU_ITEM and safe_name(item) == current
+        for item in items
+    ))
+
+
 def inspect_guide_fixture(environment: dict[str, str]) -> None:
     """Exercise the guide search through the real AT-SPI text interface."""
 
@@ -1210,45 +1255,8 @@ def inspect_guide_fixture(environment: dict[str, str]) -> None:
             if safe_role(node) is Atspi.Role.ENTRY
             and safe_name(node) in {"Search stations", "Hledat stanici"}
         )
-        try:
-            initial_nodes = wait_until(
-                application,
-                lambda current: any(
-                    safe_role(node) is Atspi.Role.COMBO_BOX
-                    and safe_name(node) in {"Station", "Stanice"}
-                    and selected_value_text(node) == "Prima"
-                    for node in current
-                ),
-            )
-        except AssertionError as error:
-            details = [
-                (
-                    safe_name(node),
-                    selected_value_text(node),
-                    [
-                        (str(safe_role(child)), safe_name(child))
-                        for child in walk(node)[1:20]
-                    ],
-                )
-                for node in walk(application)
-                if safe_role(node) is Atspi.Role.COMBO_BOX
-            ]
-            raise AssertionError(
-                f"The initial station selection was not exposed: {details}"
-            ) from error
-        if not any(
-            safe_role(node) is Atspi.Role.COMBO_BOX
-            and safe_name(node) in {"Country", "Země"}
-            and selected_value_text(node) in {"Czech Republic", "Česká republika"}
-            for node in initial_nodes
-        ):
-            raise AssertionError("The TV country selector or its selected value is missing")
-        initial_station = next(
-            node
-            for node in initial_nodes
-            if safe_role(node) is Atspi.Role.COMBO_BOX
-            and safe_name(node) in {"Station", "Stanice"}
-        )
+        inspect_choice_menu(application, {"Country, Czech Republic", "Země, Česká republika"}, 27)
+        inspect_choice_menu(application, {"Station, Prima", "Stanice, Prima"}, 5)
         try:
             states = search.get_state_set()
             editable = search.is_editable_text()
@@ -1276,26 +1284,7 @@ def inspect_guide_fixture(environment: dict[str, str]) -> None:
             raise AssertionError("AT-SPI could not edit the station search")
         if Atspi.Text.get_text(text_interface, 0, -1) != "sest":
             raise AssertionError("Station search did not expose its edited AT-SPI text")
-        nodes = wait_until(
-            application,
-            lambda current: any(
-                safe_role(node) is Atspi.Role.COMBO_BOX
-                and safe_name(node) in {"Station", "Stanice"}
-                and node.get_state_set().contains(Atspi.StateType.SENSITIVE)
-                and selected_value_text(node) == "Nova Sport 6"
-                for node in current
-            ),
-        )
-        station = next(
-            node
-            for node in nodes
-            if safe_role(node) is Atspi.Role.COMBO_BOX
-            and safe_name(node) in {"Station", "Stanice"}
-        )
-        if selected_value_text(station) != "Nova Sport 6":
-            raise AssertionError(
-                "Alias search did not select the sole expected station, Nova Sport 6"
-            )
+        inspect_choice_menu(application, {"Station, Nova Sport 6", "Stanice, Nova Sport 6"}, 1)
         inspect_focus_contract(application)
     finally:
         process.terminate()

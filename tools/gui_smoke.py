@@ -418,14 +418,10 @@ class SmokeApplication(Adw.Application):
             assert self.main_window is not None
             main = self.main_window
             station = main.guide_page.station
-            assert not station.get_enable_search()
+            assert isinstance(station.opener, Gtk.MenuButton)
             assert (
                 main.guide_page.station_search.get_placeholder_text()
                 == "Station name or alias"
-            )
-            assert (
-                station.get_accessible_role()
-                == Gtk.AccessibleRole.COMBO_BOX
             )
             expected_page_actions = (
                 "Add address",
@@ -587,23 +583,24 @@ class SmokeApplication(Adw.Application):
             self.windows[5].present()
             main.select_page("guide")
             guide = main.guide_page
-            assert guide.country.get_accessible_role() == Gtk.AccessibleRole.COMBO_BOX
+            assert isinstance(guide.country.opener, Gtk.MenuButton)
+            countries = dict(zip(guide.country_codes, guide.country.items, strict=True))
             assert guide.tv_country == "GB" and len(guide.stations) == 10
             assert guide.stations[0].name == "BBC One"
-            guide.station.set_selected(1)
+            guide.station.items[1].emit("clicked")
             guide.station_search.set_text("bbc1")
             guide._station_search_changed()
             assert [s.name for s in guide.stations] == ["BBC One"]
-            guide.country.set_selected(guide.country_codes.index("DE"))
+            countries["DE"].emit("clicked")
             assert guide.station_search.get_text() == ""
             assert guide.stations[0].name == "Das Erste (ARD)"
             guide.medium.set_selected(1)
-            assert not guide.country_field.get_visible()
+            assert not guide.country.opener.get_visible()
             guide.medium.set_selected(0)
-            assert guide.country_field.get_visible() and guide.tv_country == "DE"
-            guide.country.set_selected(guide.country_codes.index("GB"))
-            assert guide.stations[guide.station.get_selected()].name == "BBC Two"
-            guide.country.set_selected(guide.country_codes.index("CZ"))
+            assert guide.country.opener.get_visible() and guide.tv_country == "DE"
+            countries["GB"].emit("clicked")
+            assert guide.stations[guide.station.selected].name == "BBC Two"
+            countries["CZ"].emit("clicked")
             assert main.state.get("guide_tv_country") == "CZ"
             GLib.timeout_add(700, self.finish)
         except BaseException:
@@ -627,7 +624,7 @@ class SmokeApplication(Adw.Application):
             backspace(detail)
             assert program_window.get_visible() and program_window.get_focus() is row
             guide = self.main_window.guide_page
-            assert guide.station.get_sensitive()
+            assert guide.station.opener.get_sensitive()
             assert [station.id for station in guide.stations] == [
                 "tv.ct1",
                 "tv.nova",
@@ -635,19 +632,21 @@ class SmokeApplication(Adw.Application):
                 "tv.nova-sport-6",
                 "tv.prima",
             ]
-            model = guide.station.get_model()
-            assert model is not None
-            assert [
-                model.get_item(position).get_string()
-                for position in range(model.get_n_items())
-            ] == ["ČT1", "Nova", "Nova Sport 2", "Nova Sport 6", "Prima"]
-            selected = guide.station.get_selected()
+            assert [item.get_label() for item in guide.station.items] == [
+                "ČT1", "Nova", "Nova Sport 2", "Nova Sport 6", "Prima"
+            ]
+            selected = guide.station.selected
             assert guide.stations[selected].id == "tv.nova-sport-6"
             assert guide.station_search.get_sensitive()
             guide.station_search.grab_focus()
             # A temporary match must not replace the user's saved station.
+            guide.station_search.set_text("no-such-station")
+            guide._station_search_changed()
+            assert not guide.station.items and not guide.station.opener.get_sensitive()
+            assert not guide.show.get_sensitive()
             guide.station_search.set_text("prima")
             guide._station_search_changed()
+            assert guide.station.opener.get_sensitive() and guide.show.get_sensitive()
             assert [station.id for station in guide.stations] == ["tv.prima"]
             assert (
                 self.main_window.state.get("guide_television_station_id")
@@ -655,7 +654,7 @@ class SmokeApplication(Adw.Application):
             )
             guide.station_search.set_text("")
             guide._station_search_changed()
-            assert guide.stations[guide.station.get_selected()].id == "tv.nova-sport-6"
+            assert guide.stations[guide.station.selected].id == "tv.nova-sport-6"
             guide.station_search.set_text("sest")
             GLib.timeout_add(150, self.finish_station_search)
         except BaseException:
@@ -667,12 +666,7 @@ class SmokeApplication(Adw.Application):
         try:
             assert self.main_window is not None
             guide = self.main_window.guide_page
-            filtered = guide.station.get_model()
-            assert filtered is not None
-            filtered_names = [
-                filtered.get_item(position).get_string()
-                for position in range(filtered.get_n_items())
-            ]
+            filtered_names = [item.get_label() for item in guide.station.items]
             assert filtered_names == ["Nova Sport 6"], filtered_names
             guide.station_search.set_text("")
 

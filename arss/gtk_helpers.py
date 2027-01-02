@@ -29,7 +29,7 @@ def _enable_label_reflow(label: Gtk.Label) -> None:
 
 
 def _enable_control_label_reflow(
-    control: Gtk.Button | Gtk.CheckButton,
+    control: Gtk.Button | Gtk.CheckButton | Gtk.MenuButton,
 ) -> None:
     def visit(widget: Gtk.Widget) -> None:
         child = widget.get_first_child()
@@ -40,27 +40,6 @@ def _enable_control_label_reflow(
             child = child.get_next_sibling()
 
     visit(control)
-
-
-def wrapping_dropdown(model: Gtk.StringList | None = None) -> Gtk.DropDown:
-    """Keep the native popup and allow a long selected name to wrap."""
-
-    def setup(_factory: Gtk.SignalListItemFactory, item: Gtk.ListItem) -> None:
-        item.set_focusable(False)
-        label = Gtk.Label(xalign=0)
-        _enable_label_reflow(label)
-        item.set_child(label)
-
-    def bind(_factory: Gtk.SignalListItemFactory, item: Gtk.ListItem) -> None:
-        item.get_child().set_text(item.get_item().get_string())
-
-    dropdown = Gtk.DropDown(model=model)
-    dropdown.set_list_factory(dropdown.get_factory())
-    factory = Gtk.SignalListItemFactory()
-    factory.connect("setup", setup)
-    factory.connect("bind", bind)
-    dropdown.set_factory(factory)
-    return dropdown
 
 
 def wrapping_button(label: str, **properties: object) -> Gtk.Button:
@@ -128,7 +107,7 @@ class MenuItemButton(Gtk.Button):
 
 
 class AccessibleMenuPopover(Gtk.Popover):
-    """Small keyboard menu avoiding unnamed GtkModelButton nodes in GTK 4.22."""
+    """Keyboard menu avoiding unnamed GtkModelButton nodes in GTK 4.22."""
 
     def __init__(self, opener: Gtk.MenuButton, label: str) -> None:
         super().__init__()
@@ -163,7 +142,7 @@ class AccessibleMenuPopover(Gtk.Popover):
 
     def _mapped(self, *_args: object) -> None:
         def focus_first() -> bool:
-            if self.items:
+            if self.get_mapped() and self.items:
                 self.items[0].grab_focus()
             return GLib.SOURCE_REMOVE
 
@@ -221,6 +200,75 @@ class AccessibleMenuPopover(Gtk.Popover):
             self.opener.grab_focus()
             return True
         return False
+
+
+class ChoiceButton(Gtk.MenuButton):
+    """Reserve enough height for a wrapped country or station name."""
+
+    def do_get_request_mode(self) -> Gtk.SizeRequestMode:
+        return Gtk.SizeRequestMode.HEIGHT_FOR_WIDTH
+
+
+class ChoiceMenu(AccessibleMenuPopover):
+    """Focus names while browsing. Only activating a menu item changes the value."""
+
+    def __init__(self, label: str, changed: Callable[[int], None]) -> None:
+        super().__init__(ChoiceButton(), label)
+        self.label = label
+        self.changed = changed
+        self.selected = Gtk.INVALID_LIST_POSITION
+        self.set_child(None)
+        scroll = scrolled_content(self.body, propagate_natural_height=True)
+        scroll.set_max_content_height(320)
+        scroll.set_size_request(280, -1)
+        self.viewport = scroll.get_child()
+        self.viewport.set_scroll_to_focus(True)
+        scroll.get_vadjustment().connect("changed", self._reveal_focus)
+        self.set_child(scroll)
+        self.opener.set_popover(self)
+        self._display_choice()
+
+    def set_choices(self, names: list[str], index: int = 0) -> None:
+        """Replace search results without committing a temporary match."""
+        if self.get_mapped():
+            self.popdown()
+        for item in self.items:
+            self.body.remove(item)
+        self.items.clear()
+        for position, name in enumerate(names):
+            self.append_item(name, lambda i=position: self._choose(i))
+        self.selected = index if names else Gtk.INVALID_LIST_POSITION
+        self._display_choice()
+
+    def _display_choice(self) -> None:
+        text = self.label
+        if self.items:
+            text += f", {self.items[self.selected].get_label()}"
+        self.opener.set_sensitive(bool(self.items))
+        self.opener.set_label("_" + text.replace("_", "__"))
+        self.opener.set_use_underline(True)
+        _enable_control_label_reflow(self.opener)
+        self.opener.update_property(
+            [Gtk.AccessibleProperty.LABEL, Gtk.AccessibleProperty.HAS_POPUP],
+            [text, True],
+        )
+
+    def _choose(self, index: int) -> None:
+        self.selected = index
+        self._display_choice()
+        self.changed(index)
+
+    def _mapped(self, *_args: object) -> None:
+        # Focus the current choice immediately, before GTK announces the first
+        # item. Never change selection while walking the menu with the arrows.
+        if self.items:
+            self.items[self.selected].grab_focus()
+
+    def _reveal_focus(self, _adjustment: Gtk.Adjustment) -> None:
+        # On first open GTK lays out the viewport after the focus event.
+        # Don't scroll back if the user has already moved on.
+        if self.get_mapped() and self.items and self.items[self.selected].has_focus():
+            self.viewport.scroll_to(self.items[self.selected], None)
 
 
 def heading(text: str, *, level: int = 1) -> HeadingLabel:

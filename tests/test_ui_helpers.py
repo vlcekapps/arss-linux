@@ -6,7 +6,7 @@ from types import SimpleNamespace
 import unittest
 from unittest.mock import Mock, call, patch
 
-from arss.gtk_helpers import AccessibleMenuPopover, Gdk, Gtk, bind_backspace
+from arss.gtk_helpers import AccessibleMenuPopover, ChoiceMenu, Gdk, Gtk, bind_backspace
 from arss.i18n import Translator
 from arss.models import FeedArticle, FeedSubscription
 from arss.ui import (
@@ -347,10 +347,36 @@ class UiHelperTest(unittest.TestCase):
             has_unknown_audio_description(SimpleNamespace(id="rozhlas:test"), unknown)
         )
 
+    def test_guide_menu_focus_and_cancel_do_not_change_the_saved_choice(self) -> None:
+        items = [Mock() for _ in range(3)]
+        menu = SimpleNamespace(
+            items=items, selected=1, changed=Mock(), opener=Mock(), popdown=Mock(),
+            _display_choice=Mock(), get_root=lambda: SimpleNamespace(get_focus=lambda: items[1]),
+        )
+        ChoiceMenu._mapped(menu)
+        items[1].grab_focus.assert_called_once_with()
+        items[0].grab_focus.assert_not_called()
+        menu.get_mapped = lambda: True
+        menu.viewport = Mock()
+        items[1].has_focus.return_value = True
+        ChoiceMenu._reveal_focus(menu, Mock())
+        menu.viewport.scroll_to.assert_called_once_with(items[1], None)
+        menu.viewport.reset_mock()
+        items[1].has_focus.return_value = False
+        ChoiceMenu._reveal_focus(menu, Mock())
+        menu.viewport.scroll_to.assert_not_called()
+        for key in (Gdk.KEY_Down, Gdk.KEY_Escape):
+            self.assertTrue(ChoiceMenu._key_pressed(menu, Mock(), key, 0, Gdk.ModifierType(0)))
+        items[2].grab_focus.assert_called_once_with()
+        self.assertEqual(1, menu.selected)
+        menu.changed.assert_not_called()
+        ChoiceMenu._choose(menu, 2)
+        self.assertEqual(2, menu.selected)
+        menu.changed.assert_called_once_with(2)
+
     def test_station_selection_immediately_persists_the_sorted_station_id(self) -> None:
         state = SimpleNamespace(set=Mock(), get=Mock(return_value=None))
         page = SimpleNamespace(
-            _station_updating=False,
             stations=[
                 SimpleNamespace(id="sms:Oneplay Sport 1", name="Oneplay Sport 1"),
                 SimpleNamespace(id="sms:Oneplay Sport MD10", name="Oneplay Sport MD10"),
@@ -358,9 +384,7 @@ class UiHelperTest(unittest.TestCase):
             _station_key=lambda: "guide_television_station_id",
             window=SimpleNamespace(state=state),
         )
-        dropdown = SimpleNamespace(get_selected=lambda: 1)
-
-        GuidePage._station_changed(page, dropdown)
+        GuidePage._station_changed(page, 1)
 
         state.set.assert_called_once_with(
             "guide_television_station_id",
@@ -368,17 +392,12 @@ class UiHelperTest(unittest.TestCase):
         )
 
         state.set.reset_mock()
-        page._station_updating = True
-        GuidePage._station_changed(page, dropdown)
+        GuidePage._station_changed(page, Gtk.INVALID_LIST_POSITION)
         state.set.assert_not_called()
 
-        page._station_updating = False
         page._station_key = lambda: "guide_radio_station_id"
         page.stations = [SimpleNamespace(id="rozhlas:radiozurnal")]
-        GuidePage._station_changed(
-            page,
-            SimpleNamespace(get_selected=lambda: 0),
-        )
+        GuidePage._station_changed(page, 0)
         state.set.assert_called_once_with(
             "guide_radio_station_id",
             "rozhlas:radiozurnal",
