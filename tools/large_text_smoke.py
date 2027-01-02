@@ -228,10 +228,11 @@ class LargeTextApplication(Adw.Application):
             self._close_and_quit()
         return GLib.SOURCE_REMOVE
 
-    def open_guide_menu(self) -> bool:
+    def open_guide_menu(self, step: int = 0) -> bool:
         try:
-            menu = self.main_window.guide_page.country
-            for choice in (menu, self.main_window.guide_page.station):
+            guide = self.main_window.guide_page
+            menu = guide.country if step == 0 else guide.station
+            for choice in (guide.country, guide.station):
                 for child in widget_descendants(choice.opener):
                     if child is choice:
                         break
@@ -239,30 +240,39 @@ class LargeTextApplication(Adw.Application):
                         assert child.get_layout().get_pixel_size().height <= child.get_height() + 1
             menu.opener.grab_focus()
             menu.opener.popup()
-            GLib.timeout_add(500, self.check_guide_menu)
+            GLib.timeout_add(500, self.check_guide_menu, step)
         except BaseException:
             traceback.print_exc()
             self._close_and_quit()
         return GLib.SOURCE_REMOVE
 
-    def check_guide_menu(self) -> bool:
+    def check_guide_menu(self, step: int) -> bool:
         try:
-            menu = self.main_window.guide_page.country
-            current = menu.items[-1]
+            guide = self.main_window.guide_page
+            menu = guide.country if step == 0 else guide.station
+            current = menu.items[menu.selected]
             view = menu.viewport
             ok, rect = current.compute_bounds(view)
             assert current.has_focus() and ok
             assert 0 < rect.get_height() <= view.get_height()
             assert rect.get_y() >= -1
-            assert rect.get_y() + rect.get_height() <= view.get_height() + 1
+            assert rect.get_y() + rect.get_height() <= view.get_height() + 1, (
+                current.get_label(), rect.get_y(), rect.get_height(), view.get_height()
+            )
             assert menu.get_width() <= MAX_REFLOW_WIDTH
             assert all(0 < item.get_height() <= view.get_height() for item in menu.items)
             menu.popdown()
+            # Same number of rows, different focus. The scroll range may not change.
+            if step < 2:
+                code, position = (("ES", 0), ("SE", -1))[step]
+                guide.country.items[guide.country_codes.index(code)].emit("clicked")
+                guide.station.items[position].emit("clicked")
+                GLib.timeout_add(300, self.open_guide_menu, step + 1)
+                return GLib.SOURCE_REMOVE
             self.passed = True
         except BaseException:
             traceback.print_exc()
-        finally:
-            self._close_and_quit()
+        self._close_and_quit()
         return GLib.SOURCE_REMOVE
 
     def _close_and_quit(self) -> None:

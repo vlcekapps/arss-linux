@@ -1,4 +1,4 @@
-%{!?arss_release:%global arss_release 2}
+%{!?arss_release:%global arss_release 3}
 
 Name:           arss
 Version:        1.9.0
@@ -79,6 +79,9 @@ systemd-analyze verify redhat-linux-build/arss-monitor@.service data/arss-monito
 %doc %{_datadir}/doc/arss-linux/desktop-integration.md
 
 %changelog
+* Sat Jan 02 2027 Codex <codex@localhost> - 1.9.0-3
+- Reveal the saved station when switching between same-height menus
+
 * Sat Jan 02 2027 Codex <codex@localhost> - 1.9.0-2
 - Avoid repeated selection announcements when browsing countries and stations
 

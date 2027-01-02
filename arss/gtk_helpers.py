@@ -223,7 +223,6 @@ class ChoiceMenu(AccessibleMenuPopover):
         scroll.set_size_request(280, -1)
         self.viewport = scroll.get_child()
         self.viewport.set_scroll_to_focus(True)
-        scroll.get_vadjustment().connect("changed", self._reveal_focus)
         self.set_child(scroll)
         self.opener.set_popover(self)
         self._display_choice()
@@ -238,6 +237,11 @@ class ChoiceMenu(AccessibleMenuPopover):
         for position, name in enumerate(names):
             self.append_item(name, lambda i=position: self._choose(i))
         self.selected = index if names else Gtk.INVALID_LIST_POSITION
+        # A new catalogue can have exactly the previous one's height. Give it
+        # its own scroll range so GTK reports its first layout in that case too.
+        adjustment = Gtk.Adjustment()
+        adjustment.connect("changed", self._reveal_focus)
+        self.get_child().set_vadjustment(adjustment)
         self._display_choice()
 
     def _display_choice(self) -> None:
